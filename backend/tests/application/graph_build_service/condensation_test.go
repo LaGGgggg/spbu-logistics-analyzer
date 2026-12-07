@@ -100,3 +100,49 @@ func TestGraphCondensationDisabled(t *testing.T) {
 		t.Fatalf("nodes=%+v", g.Nodes)
 	}
 }
+
+func TestGraphCondensationKeepsRegionMembership(t *testing.T) {
+	coords := []logistics.Coordinates{
+		{Longitude: 30.0001, Latitude: 60},
+		{Longitude: 30.0002, Latitude: 60},
+		{Longitude: 30.01, Latitude: 60},
+	}
+	var refs []logistics.Reference
+	var points []logistics.TrackPoint
+	for i, id := range []string{"1", "2", "3"} {
+		c := coords[i]
+		refs = append(refs, logistics.Reference{
+			ExternalIDs: []logistics.ExternalID{{Namespace: logistics.ExternalOSMNode, Value: id}},
+			Modes:       []logistics.TransportMode{logistics.TransportRail}, Cargo: true, Source: "test", Coordinates: &c,
+		})
+		points = append(points, logistics.TrackPoint{ID: id, Coordinates: c})
+	}
+	bounds := logistics.Bounds{West: 29, South: 59, East: 31, North: 61}
+	pipeline := graph_build_service.Service{
+		Policy: logistics.FreightPolicy{MaximumSnapKM: 1, MaximumNodes: 1},
+		Source: fixtureSource{logistics.Dataset{
+			References: refs,
+			Tracks:     []logistics.Track{{ID: "link", Mode: logistics.TransportRail, Points: points}},
+		}},
+	}
+	g, err := pipeline.Build(context.Background(), logistics.Region{ID: "r", Name: "r", Bounds: bounds, Regions: []logistics.RegionExtent{
+		{ID: "west", Name: "West", Bounds: logistics.Bounds{West: 29, South: 59, East: 30.005, North: 61}},
+		{ID: "east", Name: "East", Bounds: logistics.Bounds{West: 30.005, South: 59, East: 31, North: 61}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Nodes) != 2 || len(g.Edges) != 2 {
+		t.Fatalf("condensation must preserve the two region clusters and their links: %+v", g)
+	}
+	weights := map[string]int{}
+	for _, node := range g.Nodes {
+		if len(node.RegionIDs) != 1 {
+			t.Fatalf("unexpected region membership: %+v", node)
+		}
+		weights[node.RegionIDs[0]] = node.Weight
+	}
+	if weights["west"] != 2 || weights["east"] != 1 {
+		t.Fatalf("facilities were merged across a region boundary: %v", weights)
+	}
+}
