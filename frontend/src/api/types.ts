@@ -2,12 +2,15 @@ export type TransportMode = 'rail' | 'sea' | 'river'
 
 export type Bounds = { west: number; south: number; east: number; north: number }
 
+export type RegionPreset = { id: string; name: string; bounds: Bounds }
+
 export type Coordinates = { longitude: number; latitude: number }
 
 export type LogisticsNode = {
     id: string,
     name: string,
     region_id: string,
+    region_ids?: string[] | null
     coordinates: Coordinates
     modes: TransportMode[]
     external_ids: { namespace: string; value: string }[] | null
@@ -37,6 +40,7 @@ export type LogisticsGraph = {
     id: string
     region_id: string
     bounds?: Bounds
+    regions?: RegionPreset[]
     nodes: LogisticsNode[]
     edges: LogisticsEdge[]
     coverage: Coverage

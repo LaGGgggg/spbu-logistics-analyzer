@@ -1,0 +1,55 @@
+import type { MultiPolygon } from 'geojson'
+import type { LogisticsEdge, LogisticsGraph, RegionPreset, TransportMode } from '@/api/types'
+
+export function presetGeometry(regions: RegionPreset[]): MultiPolygon {
+    return {
+        type: 'MultiPolygon',
+        coordinates: regions.map(({ bounds: { west, south, east, north } }) => [[
+            [west, south], [east, south], [east, north], [west, north], [west, south],
+        ]]),
+    }
+}
+
+export type RegionConnection = {
+    id: string
+    label: string
+    edges: LogisticsEdge[]
+}
+
+export function getRegionConnections(graph: LogisticsGraph, visibleModes: Set<TransportMode>): RegionConnection[] {
+    const regions = graph.regions ?? []
+    if (regions.length < 2) return []
+
+    const names = new Map(regions.map(({ id, name }) => [id, name]))
+    const membership = new Map(graph.nodes.map(({ id, region_ids, coordinates: { longitude, latitude } }) => [
+        id,
+        new Set(region_ids ?? regions.filter(({ bounds }) =>
+            longitude >= bounds.west && longitude <= bounds.east &&
+            latitude >= bounds.south && latitude <= bounds.north,
+        ).map(({ id }) => id)),
+    ]))
+    const connections = new Map<string, RegionConnection>()
+
+    for (const edge of graph.edges) {
+        if (!visibleModes.has(edge.mode)) continue
+        const fromRegions = membership.get(edge.from_node_id)
+        const toRegions = membership.get(edge.to_node_id)
+        if (!fromRegions || !toRegions) continue
+        for (const from of fromRegions) {
+            if (toRegions.has(from)) continue
+            for (const to of toRegions) {
+                if (fromRegions.has(to) || !names.has(from) || !names.has(to)) continue
+                const [origin, destination] = !edge.directed && from > to ? [to, from] : [from, to]
+                const id = JSON.stringify([origin, destination, edge.directed])
+                const connection = connections.get(id)
+                if (connection) connection.edges.push(edge)
+                else connections.set(id, {
+                    id,
+                    label: `${names.get(origin)} ${edge.directed ? '→' : '↔'} ${names.get(destination)}`,
+                    edges: [edge],
+                })
+            }
+        }
+    }
+    return [...connections.values()].sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+}

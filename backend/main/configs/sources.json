@@ -5,6 +5,11 @@
     "maximum_nodes": 500
   },
   "regions": {
+    "northwestern": {
+      "osm": "../var/extracts/northwestern-fed-district-latest.osm.pbf",
+      "url": "https://download.geofabrik.de/russia/northwestern-fed-district-latest.osm.pbf",
+      "bounds": {"west": 26.8, "south": 55.58, "east": 36.24, "north": 61.4}
+    },
     "spb-leningrad": {
       "osm": "../var/extracts/northwestern-fed-district-latest.osm.pbf",
       "url": "https://download.geofabrik.de/russia/northwestern-fed-district-latest.osm.pbf",

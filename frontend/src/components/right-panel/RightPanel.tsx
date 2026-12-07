@@ -5,8 +5,10 @@ import { MetricsPanel } from "./MetricsPanel";
 import type { LogisticsGraph } from "@/api/types";
 import { RoutePanel } from './RoutePanel'
 import type { GraphRoute } from '@/lib/route'
+import type { RegionConnection } from '@/lib/regionConnections'
+import { RegionConnectionsPanel } from './RegionConnectionsPanel'
 
-export type RightTab = "statistics" | "metrics" | "node" | "route";
+export type RightTab = "statistics" | "metrics" | "node" | "route" | "connections";
 
 const TABS: { value: RightTab; label: string }[] = [
     { value: "statistics", label: "Статистика" },
@@ -25,6 +27,9 @@ type RightPanelProps = {
     endId: string | null
     route: GraphRoute | null
     onResetRoute: () => void
+    connections: RegionConnection[]
+    selectedConnectionId: string | null
+    onSelectConnection: (id: string | null) => void
 };
 
 export function RightPanel({
@@ -37,10 +42,15 @@ export function RightPanel({
     endId,
     route,
     onResetRoute,
+    connections,
+    selectedConnectionId,
+    onSelectConnection,
 }: RightPanelProps) {
+    const hasRegions = !!graph?.regions?.length
+    const tabs = hasRegions ? [...TABS, { value: 'connections' as const, label: 'Связи' }] : TABS
     return (
         <div className="p-4">
-            <SegmentedControl label="Раздел панели" options={TABS} value={activeTab} onChange={onTabChange} />
+            <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : 4} value={activeTab} onChange={onTabChange} />
 
             <div key={activeTab} className="animate-in fade-in duration-200 mt-4">
                 {activeTab === "statistics" && <StatisticsPanel graph={graph} />}
@@ -62,6 +72,9 @@ export function RightPanel({
                 )}
                 {activeTab === "node" && (
                     <NodePanel graph={graph} nodeId={selectedNodeId} onSelectNode={onSelectNode} />
+                )}
+                {activeTab === 'connections' && hasRegions && (
+                    <RegionConnectionsPanel connections={connections} selectedId={selectedConnectionId} onChange={onSelectConnection} />
                 )}
             </div>
         </div>

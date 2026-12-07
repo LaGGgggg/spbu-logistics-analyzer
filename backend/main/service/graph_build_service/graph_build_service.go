@@ -40,7 +40,10 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 		return logistics.LogisticsGraph{}, err
 	}
 
-	g := logistics.LogisticsGraph{Bounds: &region.Bounds, ID: rand.Text(), RegionID: region.ID, Nodes: []logistics.LogisticsNode{}, Edges: []logistics.LogisticsEdge{}}
+	g := logistics.LogisticsGraph{
+		Bounds: &region.Bounds, ID: rand.Text(), RegionID: region.ID, Regions: region.Regions,
+		Nodes: []logistics.LogisticsNode{}, Edges: []logistics.LogisticsEdge{},
+	}
 	g.Coverage = logistics.Coverage{Sources: dataset.Sources, Warnings: dataset.Warnings, UnmatchedReferenceIDs: []string{}, UnroutedNodeModes: []string{}}
 	byID := map[string]int{}
 
@@ -134,6 +137,18 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 
 	if err := connect(ctx, &g, dataset.Tracks, p.Policy.MaximumSnapKM); err != nil {
 		return g, err
+	}
+
+	if len(g.Regions) > 0 {
+		for i := range g.Nodes {
+			node := &g.Nodes[i]
+			node.RegionIDs = []string{}
+			for _, region := range g.Regions {
+				if contains(region.Bounds, node.Coordinates) {
+					node.RegionIDs = append(node.RegionIDs, region.ID)
+				}
+			}
+		}
 	}
 
 	condense(&g, policy.MaximumNodes)

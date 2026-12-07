@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { searchPlaces, type Place } from "@/api/geocode";
+import type { RegionPreset } from '@/api/types'
 import type { BBox } from "@/components/map/BBoxDrawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,8 +44,11 @@ type BuildPanelProps = {
     onBuild: () => void
     onCancelBuild: () => void
     onSelectPlace: (p: Place) => void
+    presets: RegionPreset[] | null
+    selectedPresetIds: string[]
+    onTogglePreset: (id: string) => void
 }
-export function BuildPanel({ bbox, regionName, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace}: BuildPanelProps) {
+export function BuildPanel({ bbox, regionName, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace, presets, selectedPresetIds, onTogglePreset }: BuildPanelProps) {
     const [query, setQuery] = useState('')
     const [places, setPlaces] = useState<Place[]>([])
     const [searching, setSearching] = useState(false)
@@ -78,12 +82,26 @@ export function BuildPanel({ bbox, regionName, drawMode, building, error, optimi
             <div className="flex flex-col gap-1 border-b px-4 py-4">
                 <h2 className="text-lg font-semibold">Построение графа</h2>
                 <p className="text-sm text-muted-foreground">
-                    Выберите регион или задайте границы области анализа.
+                    Выберите регионы или задайте границы области анализа.
                 </p>
             </div>
 
             <div className="flex flex-col p-4 gap-4">
                 <div className="flex flex-col gap-2">
+                    <details className="rounded-md border px-3 py-2 text-sm">
+                        <summary className="cursor-pointer font-medium">Готовые регионы</summary>
+                        <fieldset className="mt-2 flex flex-col gap-2" disabled={building || drawMode} aria-label="Готовые регионы">
+                            {presets?.map(({ id, name }) => (
+                                <label key={id} className="flex cursor-pointer items-start gap-2">
+                                    <input type="checkbox" className="mt-1 accent-primary" checked={selectedPresetIds.includes(id)} onChange={() => onTogglePreset(id)} />
+                                    {name}
+                                </label>
+                            ))}
+                            {!presets?.length && (
+                                <p className="text-muted-foreground">{presets === null ? 'Загружаем регионы…' : 'Список регионов недоступен.'}</p>
+                            )}
+                        </fieldset>
+                    </details>
 
                     <form onSubmit={handleSearch} className="flex gap-2">
                         <Input
@@ -184,7 +202,7 @@ export function BuildPanel({ bbox, regionName, drawMode, building, error, optimi
                         {building
                             ? <Loader2 data-icon="inline-start" className="animate-spin" />
                             : <Network data-icon="inline-start" />}
-                        {building ? 'Строим граф...' : 'Построить граф'}
+                        {building ? 'Строим граф...' : selectedPresetIds.length > 1 ? 'Анализировать связи' : 'Построить граф'}
                     </Button>
                     {building && (
                         <Button

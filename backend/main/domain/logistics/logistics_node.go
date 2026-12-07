@@ -8,6 +8,7 @@ type LogisticsNode struct {
 	Sources     []string        `json:"sources,omitempty"`
 	ID          string          `json:"id"`
 	Name        string          `json:"name"`
+	RegionIDs   []string        `json:"region_ids"`
 	RegionID    string          `json:"region_id"`
 	Coordinates Coordinates     `json:"coordinates"`
 	Modes       []TransportMode `json:"modes"`
