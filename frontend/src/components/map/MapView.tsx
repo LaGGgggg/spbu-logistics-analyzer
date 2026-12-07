@@ -1,6 +1,6 @@
 import 'leaflet/dist/leaflet.css'
 import type { GeoJsonObject } from 'geojson'
-import { MapContainer, TileLayer, GeoJSON, ScaleControl, Rectangle, Pane } from 'react-leaflet'
+import { MapContainer, TileLayer, GeoJSON, ScaleControl, Rectangle, Pane, Polyline } from 'react-leaflet'
 import { FitToRegion } from './FitToRegion'
 import { RegionsLayer } from './RegionsLayer'
 import { BBoxDrawer, type BBox } from './BBoxDrawer'
@@ -11,6 +11,7 @@ import { GraphEdges } from './GraphEdges'
 import type { Place } from '@/api/geocode'
 import { MapResizer } from './MapResizer'
 import { PanToPoint } from './PanToPoint'
+
 
 
 
@@ -30,6 +31,7 @@ type MapViewProps = {
     graph?: LogisticsGraph | null
     nodes?: LogisticsNode[]
     edges?: LogisticsEdge[]
+    routeEdges?: LogisticsEdge[]
     onSelectPlace?: (p: Place) => void
     selectedNodeId?: string | null
     onSelectNode?: (id: string) => void
@@ -45,6 +47,7 @@ export function MapView({
     graph,
     nodes = [],
     edges = [],
+    routeEdges = [],
     drawMode = false,
     building = false,
     onDrawn = () => { },
@@ -88,6 +91,21 @@ export function MapView({
             {graph && <FitToNodes nodes={graph.nodes} />}
             <Pane name="graph" style={{ zIndex: 450 }}>
                 <GraphEdges edges={edges} />
+                {routeEdges.map((edge) => (
+                    <Polyline
+                        key={edge.id}
+                        positions={edge.geometry.map((point) => [
+                            point.latitude,
+                            point.longitude,
+                        ])}
+                        pathOptions={{
+                            color: '#7c3aed',
+                            weight: 6,
+                            opacity: 0.95,
+                        }}
+                        interactive={false}
+                    />
+                ))}
                 <GraphNodes nodes={nodes} selectedId={selectedNodeId} onSelect={onSelectNode} />
             </Pane>
 
