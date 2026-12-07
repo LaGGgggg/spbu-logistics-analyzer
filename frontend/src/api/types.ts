@@ -1,8 +1,10 @@
-export type TransportMode = 'rail' | 'sea' | 'river' 
+import type { MultiPolygon } from 'geojson'
+
+export type TransportMode = 'rail' | 'sea' | 'river'
 
 export type Bounds = { west: number; south: number; east: number; north: number }
 
-export type RegionPreset = { id: string; name: string; bounds: Bounds }
+export type RegionPreset = { id: string; name: string; bounds: Bounds; geometry?: MultiPolygon }
 
 export type Coordinates = { longitude: number; latitude: number }
 

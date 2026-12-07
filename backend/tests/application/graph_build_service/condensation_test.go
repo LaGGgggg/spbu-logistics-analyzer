@@ -118,6 +118,11 @@ func TestGraphCondensationKeepsRegionMembership(t *testing.T) {
 		points = append(points, logistics.TrackPoint{ID: id, Coordinates: c})
 	}
 	bounds := logistics.Bounds{West: 29, South: 59, East: 31, North: 61}
+	contour := func(west, east float64) *logistics.RegionGeometry {
+		return &logistics.RegionGeometry{Type: "MultiPolygon", Coordinates: [][][]logistics.RegionPosition{
+			{{{west, 59}, {east, 59}, {east, 61}, {west, 61}, {west, 59}}},
+		}}
+	}
 	pipeline := graph_build_service.Service{
 		Policy: logistics.FreightPolicy{MaximumSnapKM: 1, MaximumNodes: 1},
 		Source: fixtureSource{logistics.Dataset{
@@ -126,8 +131,8 @@ func TestGraphCondensationKeepsRegionMembership(t *testing.T) {
 		}},
 	}
 	g, err := pipeline.Build(context.Background(), logistics.Region{ID: "r", Name: "r", Bounds: bounds, Regions: []logistics.RegionExtent{
-		{ID: "west", Name: "West", Bounds: logistics.Bounds{West: 29, South: 59, East: 30.005, North: 61}},
-		{ID: "east", Name: "East", Bounds: logistics.Bounds{West: 30.005, South: 59, East: 31, North: 61}},
+		{ID: "west", Name: "West", Bounds: bounds, Geometry: contour(29, 30.005)},
+		{ID: "east", Name: "East", Bounds: bounds, Geometry: contour(30.005, 31)},
 	}})
 	if err != nil {
 		t.Fatal(err)

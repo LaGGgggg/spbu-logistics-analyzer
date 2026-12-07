@@ -47,7 +47,7 @@ func (s *Service) combinedRegion(ctx context.Context, ids []string, optimization
 			return logistics.Region{}, ErrNotFound
 		}
 		b := preset.Bounds
-		regions = append(regions, logistics.RegionExtent{ID: id, Name: preset.Name, Bounds: b})
+		regions = append(regions, logistics.RegionExtent{ID: id, Name: preset.Name, Bounds: b, Geometry: preset.Geometry})
 		if i == 0 {
 			bounds = b
 			continue

@@ -4,9 +4,9 @@ import type { LogisticsEdge, LogisticsGraph, RegionPreset, TransportMode } from 
 export function presetGeometry(regions: RegionPreset[]): MultiPolygon {
     return {
         type: 'MultiPolygon',
-        coordinates: regions.map(({ bounds: { west, south, east, north } }) => [[
+        coordinates: regions.flatMap(({ geometry, bounds: { west, south, east, north } }) => geometry?.coordinates ?? [[[
             [west, south], [east, south], [east, north], [west, north], [west, south],
-        ]]),
+        ]]]),
     }
 }
 

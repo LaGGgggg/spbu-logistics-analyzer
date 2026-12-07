@@ -10,7 +10,7 @@
       "osm": "../var/extracts/northwestern-fed-district-latest.osm.pbf",
       "url": "https://download.geofabrik.de/russia/northwestern-fed-district-latest.osm.pbf",
       "routes": "data/gulf-of-finland-marnet.json",
-      "bounds": {"west": 26.8, "south": 55.58, "east": 36.24, "north": 61.4}
+      "bounds": {"west": 26.8, "south": 55.578, "east": 36.24, "north": 61.4}
     },
     "spb-leningrad": {
       "osm": "../var/extracts/northwestern-fed-district-latest.osm.pbf",
@@ -27,7 +27,7 @@
       "osm": "../var/extracts/siberian-fed-district-latest.osm.pbf",
       "url": "https://download.geofabrik.de/russia/siberian-fed-district-latest.osm.pbf",
       "bounds": {
-        "west": 80.0,
+        "west": 76.05,
         "south": 51.0,
         "east": 114.0,
         "north": 82.0

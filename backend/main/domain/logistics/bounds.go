@@ -9,6 +9,10 @@ type Bounds struct {
 	North float64 `json:"north"`
 }
 
+func (b Bounds) Contains(c Coordinates) bool {
+	return c.Longitude >= b.West && c.Longitude <= b.East && c.Latitude >= b.South && c.Latitude <= b.North
+}
+
 func (b Bounds) Validate() error {
 
 	if err := (Coordinates{Longitude: b.West, Latitude: b.South}).Validate(); err != nil {

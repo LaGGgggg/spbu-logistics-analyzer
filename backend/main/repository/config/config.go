@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -45,31 +46,62 @@ func Load() (Config, error) {
 		return result, fmt.Errorf("BUILD_TIMEOUT must be a positive duration")
 	}
 
-	content, err := os.ReadFile(value("REGIONS_FILE", "configs/regions.json"))
+	regionsPath := value("REGIONS_FILE", "configs/regions.json")
+	result.Regions, err = loadRegions(regionsPath)
+	return result, err
+}
+
+func loadRegions(path string) ([]logistics.Region, error) {
+	content, err := os.ReadFile(path)
 
 	if err != nil {
-		return result, fmt.Errorf("read regions: %w", err)
+		return nil, fmt.Errorf("read regions: %w", err)
 	}
 
-	if err = json.Unmarshal(content, &result.Regions); err != nil {
-		return result, fmt.Errorf("parse regions: %w", err)
+	var entries []struct {
+		logistics.Region
+		GeometryFile string `json:"geometry_file"`
+	}
+	if err = json.Unmarshal(content, &entries); err != nil {
+		return nil, fmt.Errorf("parse regions: %w", err)
 	}
 
 	seen := make(map[string]bool)
+	regions := make([]logistics.Region, 0, len(entries))
 
-	for _, region := range result.Regions {
+	for _, entry := range entries {
+		region := entry.Region
+		if entry.GeometryFile != "" {
+			if region.Geometry != nil {
+				return nil, fmt.Errorf("region %s: specify geometry or geometry_file", region.ID)
+			}
+			file := entry.GeometryFile
+			if !filepath.IsAbs(file) {
+				file = filepath.Join(filepath.Dir(path), file)
+			}
+			data, err := os.ReadFile(file)
+			if err != nil {
+				return nil, fmt.Errorf("read region %s geometry: %w", region.ID, err)
+			}
+			var geometry logistics.RegionGeometry
+			if err := json.Unmarshal(data, &geometry); err != nil {
+				return nil, fmt.Errorf("parse region %s geometry: %w", region.ID, err)
+			}
+			region.Geometry = &geometry
+		}
 		if err := region.Validate(); err != nil {
-			return result, fmt.Errorf("region %s: %w", region.ID, err)
+			return nil, fmt.Errorf("region %s: %w", region.ID, err)
 		}
 
 		if seen[region.ID] {
-			return result, fmt.Errorf("duplicate region %s", region.ID)
+			return nil, fmt.Errorf("duplicate region %s", region.ID)
 		}
 
 		seen[region.ID] = true
+		regions = append(regions, region)
 	}
 
-	return result, nil
+	return regions, nil
 }
 
 func value(key, fallback string) string {

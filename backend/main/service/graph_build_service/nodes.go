@@ -10,10 +10,6 @@ import (
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
 
-func contains(b logistics.Bounds, c logistics.Coordinates) bool {
-	return c.Longitude >= b.West && c.Longitude <= b.East && c.Latitude >= b.South && c.Latitude <= b.North
-}
-
 // condense merges spatial clusters of facilities into single weighted nodes
 // until the graph fits the configured node budget. Clusters come from a grid
 // whose cell grows until enough facilities share a cell; every merged node

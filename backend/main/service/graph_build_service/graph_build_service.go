@@ -52,7 +52,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			return g, err
 		}
 
-		if !contains(region.Bounds, f.Coordinates) {
+		if !region.Bounds.Contains(f.Coordinates) {
 			continue
 		}
 
@@ -79,7 +79,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			continue
 		}
 
-		if ref.Coordinates != nil && !contains(region.Bounds, *ref.Coordinates) {
+		if ref.Coordinates != nil && !region.Bounds.Contains(*ref.Coordinates) {
 			continue
 		}
 
@@ -144,7 +144,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			node := &g.Nodes[i]
 			node.RegionIDs = []string{}
 			for _, region := range g.Regions {
-				if contains(region.Bounds, node.Coordinates) {
+				if region.Contains(node.Coordinates) {
 					node.RegionIDs = append(node.RegionIDs, region.ID)
 				}
 			}
