@@ -9,6 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Increase when a routing change requires rebuilding cached graphs.
+const currentGraphBuildVersion = 3
+
 func (p *Repository) RequestBuild(ctx context.Context, regionID string) (logistics_service.BuildResult, error) {
 
 	tx, err := p.pool.Begin(ctx)
@@ -29,7 +32,7 @@ func (p *Repository) RequestBuild(ctx context.Context, regionID string) (logisti
 
 	var result logistics_service.BuildResult
 
-	err = tx.QueryRow(ctx, "SELECT id FROM graphs WHERE region_id=$1", regionID).Scan(&result.GraphID)
+	err = tx.QueryRow(ctx, "SELECT id FROM graphs WHERE region_id=$1 AND build_version=$2", regionID, currentGraphBuildVersion).Scan(&result.GraphID)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = tx.QueryRow(ctx, "SELECT id FROM jobs WHERE region_id=$1 AND status IN ('pending','processing')", regionID).Scan(&result.JobID)

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
+	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/migrations"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/logistics_repository"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/osm"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/graph_build_service"
@@ -70,6 +71,17 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 	region := logistics.Region{ID: "test", Name: "Test", Bounds: logistics.Bounds{West: 29, South: 59, East: 31, North: 61}}
 	second := region
 	second.ID = "second"
+	// Seed the previous schema and a saved result before migrating.
+	if _, err := pool.Exec(ctx, migrations.InitialSchema); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO regions(id,payload) VALUES($1,$2)", region.ID, region); err != nil {
+		t.Fatal(err)
+	}
+	previous := logistics.LogisticsGraph{ID: "previous-version", RegionID: region.ID}
+	if _, err := pool.Exec(ctx, "INSERT INTO graphs(id,region_id,payload) VALUES($1,$2,$3)", previous.ID, region.ID, previous); err != nil {
+		t.Fatal(err)
+	}
 	release, err := repo.Initialize(ctx, []logistics.Region{region, second})
 
 	if err != nil {
@@ -189,6 +201,9 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 
 	if err != nil || cached.GraphID != job.GraphID || cached.JobID != "" {
 		t.Fatalf("cache=%+v error=%v", cached, err)
+	}
+	if saved, err := service.GetGraph(ctx, previous.ID); err != nil || saved.ID != previous.ID || job.GraphID == previous.ID {
+		t.Fatalf("rebuilding should preserve the previous graph: %+v, %v", saved, err)
 	}
 
 	// Arbitrary areas are immutable, deduplicated and excluded from presets.

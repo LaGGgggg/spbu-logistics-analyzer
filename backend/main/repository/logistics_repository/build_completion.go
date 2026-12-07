@@ -57,7 +57,7 @@ func (p *Repository) Complete(ctx context.Context, job logistics_service.Job, gr
 		return err
 	}
 
-	if _, err = tx.Exec(ctx, "INSERT INTO graphs(id,region_id,payload) VALUES($1,$2,$3)", graph.ID, job.RegionID, payload); err != nil {
+	if _, err = tx.Exec(ctx, "INSERT INTO graphs(id,region_id,payload,build_version) VALUES($1,$2,$3,$4)", graph.ID, job.RegionID, payload, currentGraphBuildVersion); err != nil {
 		return err
 	}
 
