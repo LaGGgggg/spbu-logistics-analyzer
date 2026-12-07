@@ -18,7 +18,7 @@ function initials(email: string) {
 export function UserMenu({ user, onLogin, onLogout }: UserMenuProps) {
     if (!user) {
         return (
-            <Button className="h-10" variant="secondary" onClick={onLogin}>
+            <Button className="workspace-header-action h-8" variant="outline" onClick={onLogin}>
                 <User />
                 Войти
             </Button>
@@ -26,17 +26,17 @@ export function UserMenu({ user, onLogin, onLogout }: UserMenuProps) {
     }
 
     return (
-        <div className="animate-in fade-in duration-200 flex items-center gap-2">
+        <div className="animate-in fade-in duration-200 flex items-center gap-1.5 sm:gap-2">
             <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-accent-foreground"
+                className="workspace-account flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium"
                 aria-hidden
             >
                 {initials(user.email)}
             </span>
-            <span className="hidden max-w-48 truncate text-sm md:inline" title={user.email}>
+            <span className="hidden max-w-40 truncate text-xs lg:inline" title={user.email}>
                 {user.email}
             </span>
-            <Button variant="ghost" size="icon" className="size-10" aria-label="Выйти" title="Выйти" onClick={onLogout}>
+            <Button variant="outline" size="icon" className="workspace-header-action size-8" aria-label="Выйти" title="Выйти" onClick={onLogout}>
                 <LogOut />
             </Button>
         </div>
