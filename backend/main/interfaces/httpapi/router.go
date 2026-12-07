@@ -39,8 +39,9 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 		decoder := json.NewDecoder(c.Request.Body)
 		decoder.DisallowUnknownFields()
 		var request struct {
-			RegionID *string `json:"region_id"`
-			Bounds   *struct {
+			RegionID  *string  `json:"region_id"`
+			RegionIDs []string `json:"region_ids"`
+			Bounds    *struct {
 				West  *float64 `json:"west"`
 				South *float64 `json:"south"`
 				East  *float64 `json:"east"`
@@ -49,13 +50,19 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 		}
 
 		if err := decoder.Decode(&request); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Ожидается JSON с region_id или bounds."})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Ожидается JSON с region_id, region_ids или bounds."})
 
 			return
 		}
 
-		if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) || (request.RegionID == nil) == (request.Bounds == nil) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Укажите только region_id или bounds с четырьмя координатами."})
+		selectors := 0
+		for _, present := range []bool{request.RegionID != nil, request.RegionIDs != nil, request.Bounds != nil} {
+			if present {
+				selectors++
+			}
+		}
+		if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) || selectors != 1 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Передайте ровно одно из полей region_id, region_ids или bounds."})
 
 			return
 		}
@@ -81,6 +88,8 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 			}
 
 			result, err = service.RequestAreaBuild(c.Request.Context(), bounds)
+		} else if request.RegionIDs != nil {
+			result, err = service.RequestRegionsBuild(c.Request.Context(), request.RegionIDs)
 		} else {
 			id := *request.RegionID
 
@@ -202,6 +211,11 @@ func respondError(c *gin.Context, err error) {
 	if errors.Is(err, logistics_service.ErrInvalidInput) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Некорректный идентификатор."})
 
+		return
+	}
+
+	if errors.Is(err, logistics_service.ErrInvalidRegionSelection) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Выберите как минимум два разных региона из списка."})
 		return
 	}
 

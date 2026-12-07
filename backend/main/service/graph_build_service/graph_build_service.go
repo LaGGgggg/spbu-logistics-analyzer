@@ -34,7 +34,10 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 		return logistics.LogisticsGraph{}, err
 	}
 
-	g := logistics.LogisticsGraph{Bounds: &region.Bounds, ID: rand.Text(), RegionID: region.ID, Nodes: []logistics.LogisticsNode{}, Edges: []logistics.LogisticsEdge{}}
+	g := logistics.LogisticsGraph{
+		Bounds: &region.Bounds, ID: rand.Text(), RegionID: region.ID, Regions: region.Regions,
+		Nodes: []logistics.LogisticsNode{}, Edges: []logistics.LogisticsEdge{},
+	}
 	g.Coverage = logistics.Coverage{Sources: dataset.Sources, Warnings: dataset.Warnings, UnmatchedReferenceIDs: []string{}, UnroutedNodeModes: []string{}}
 	byID := map[string]int{}
 

@@ -43,7 +43,11 @@ func run() error {
 	}
 
 	for _, region := range cfg.Regions {
-		if _, ok := catalog.Regions[region.ID]; !ok {
+		sourceID := region.SourceID
+		if sourceID == "" {
+			sourceID = region.ID
+		}
+		if _, ok := catalog.Regions[sourceID]; !ok {
 			return fmt.Errorf("no OSM source configured for region %s", region.ID)
 		}
 	}

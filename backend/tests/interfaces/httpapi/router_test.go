@@ -2,7 +2,9 @@ package httpapi_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,8 +16,14 @@ import (
 )
 
 type queries struct {
-	calls   int
-	areaErr error
+	calls     int
+	areaErr   error
+	regionIDs []string
+}
+
+func (q *queries) RequestRegionsBuild(_ context.Context, ids []string) (logistics_service.BuildResult, error) {
+	q.regionIDs = ids
+	return logistics_service.BuildResult{JobID: "regions-job"}, nil
 }
 
 func (q *queries) Regions(context.Context) ([]logistics.Region, error) {
@@ -123,5 +131,31 @@ func TestAreaWithoutSourceReturns422(t *testing.T) {
 
 	if response.Code != 422 {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+	}
+}
+
+func TestBuildByRegionIDs(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	service := &queries{}
+	router := httpapi.NewRouter(service)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest("POST", "/api/graphs", strings.NewReader(
+		`{"region_ids":["west","east","north"]}`,
+	)))
+	var result logistics_service.BuildResult
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if response.Code != 202 || result.JobID != "regions-job" || !slices.Equal(service.regionIDs, []string{"west", "east", "north"}) {
+		t.Fatalf("unexpected response %d %s; selection %v", response.Code, response.Body, service.regionIDs)
+	}
+
+	service.regionIDs = nil
+	response = httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest("POST", "/api/graphs", strings.NewReader(
+		`{"region_ids":["west","east"],"region_id":"west"}`,
+	)))
+	if response.Code != 400 || service.regionIDs != nil {
+		t.Fatalf("mixed selection reached service: %d %v", response.Code, service.regionIDs)
 	}
 }

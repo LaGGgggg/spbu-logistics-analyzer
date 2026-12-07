@@ -337,30 +337,57 @@
   margin-bottom: 9px;
   display: block;
 }
-.select-wrap {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 0 11px;
-  min-height: 51px;
+.region-form {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.region-options {
+  display: grid;
+  max-height: 220px;
+  overflow: auto;
   border: 1px solid #ffffffc7;
   border-radius: 13px;
   background: #ffffff55;
-  color: #7b8fa7;
 }
-.select-wrap select {
-  appearance: none;
-  background: none;
-  border: 0;
-  flex: 1;
-  width: 100%;
+.region-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
   font-size: 12px;
   line-height: 1.5;
-  padding: 10px 0;
+  cursor: pointer;
 }
-.select-wrap option {
-  color: var(--ink);
-  background: #f4f7fb;
+.region-options label + label {
+  border-top: 1px solid #e0e9f3;
+}
+.region-options input {
+  margin: 0;
+  accent-color: #325579;
+  flex: 0 0 auto;
+}
+.region-status {
+  color: #65788e;
+  font-size: 12px;
+}
+.connection-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid #dce4ed;
+  font-size: 12px;
+  color: #43586f;
+}
+.connection-filter select {
+  max-width: 100%;
+  background: #ffffffb3;
+  border: 1px solid #dce4ed;
+  border-radius: 8px;
+  padding: 6px 8px;
 }
 .coordinate-grid {
   display: grid;
@@ -1080,6 +1107,7 @@
     padding: 10px;
   }
   .workspace-tabs > div {
+    flex-wrap: wrap;
     gap: 2px;
     width: 100%;
     justify-content: space-between;

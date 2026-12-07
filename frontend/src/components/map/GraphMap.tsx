@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CircleMarker,
   MapContainer,
@@ -142,6 +142,10 @@ export default function GraphMap({
 }: Props) {
   const map = useRef<LeafletMap | null>(null);
   const [tileError, setTileError] = useState(false);
+  const nodeNames = useMemo(
+    () => new Map(graph.nodes.map(({ id, name }) => [id, name])),
+    [graph.nodes],
+  );
   return (
     <div className={`map-stage ${drawing ? "is-drawing" : ""}`}>
       <MapContainer
@@ -166,6 +170,24 @@ export default function GraphMap({
           }}
         />
         <MapSync graph={graph} selected={selected} />
+        {graph.regions?.map(({ id, name, bounds }) => (
+          <Rectangle
+            key={id}
+            bounds={[
+              [bounds.south, bounds.west],
+              [bounds.north, bounds.east],
+            ]}
+            pathOptions={{
+              color: "#5277a2",
+              dashArray: "5 5",
+              fill: false,
+              weight: 1.5,
+              interactive: !drawing,
+            }}
+          >
+            <Tooltip sticky>{name}</Tooltip>
+          </Rectangle>
+        ))}
         {previewBounds && (
           <Rectangle
             bounds={[
@@ -199,6 +221,11 @@ export default function GraphMap({
             <Popup>
               <div className="map-popup">
                 <b>{modeNames[edge.mode]}</b>
+                <span>
+                  {nodeNames.get(edge.from_node_id) ?? edge.from_node_id}
+                  {edge.directed ? " → " : " ↔ "}
+                  {nodeNames.get(edge.to_node_id) ?? edge.to_node_id}
+                </span>
                 <span>
                   {edge.distance_km.toFixed(2)} км ·{" "}
                   {edge.directed ? "Направленная дуга" : "Двусторонняя связь"}

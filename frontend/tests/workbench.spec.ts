@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { exampleGraph } from "../src/data/example";
+import type { LogisticsGraph } from "../src/types/graph";
 
 const region = {
   id: "spb-leningrad",
@@ -31,6 +32,71 @@ async function base(page: Page) {
     route.fulfill({ json: [region] }),
   );
 }
+
+test("selects three regions and filters directions on the map", async ({ page }) => {
+  const regions = [
+    { ...region, name: "Запад", bounds: { ...region.bounds, east: 30.22 } },
+    { id: "central", name: "Центр", bounds: { ...region.bounds, west: 30.2, east: 30.6 } },
+    { id: "east", name: "Восток", bounds: { ...region.bounds, west: 30.9, east: 31.2 } },
+  ];
+  const nodes = [30, 30.21, 30.5, 31].map((longitude, i) => ({
+    ...graph.nodes[0],
+    id: String(i),
+    coordinates: { longitude, latitude: 60 },
+  }));
+  const result: LogisticsGraph = {
+    ...graph,
+    regions,
+    nodes,
+    edges: [
+      { from: 0, to: 1, mode: "road", distance: 11 },
+      { from: 0, to: 2, mode: "road", distance: 28 },
+      { from: 2, to: 3, mode: "rail", distance: 32 },
+    ].map(({ from, to, mode, distance }) => ({
+      id: `${from}-${to}`,
+      from_node_id: nodes[from].id,
+      to_node_id: nodes[to].id,
+      directed: true,
+      mode: mode as "road" | "rail",
+      distance_km: distance,
+      geometry: [nodes[from].coordinates, nodes[to].coordinates],
+    })),
+  };
+  await base(page);
+  await page.route("**/api/regions", (route) => route.fulfill({ json: regions }));
+  await page.route("**/api/graphs", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ region_ids: regions.map(({ id }) => id) });
+    return route.fulfill({ json: { graph_id: result.id } });
+  });
+  await page.route(`**/api/graphs/${result.id}`, (route) => route.fulfill({ json: result }));
+  await page.route(`**/api/graphs/${result.id}?mode=rail`, (route) =>
+    route.fulfill({ json: { ...result, edges: result.edges.filter(({ mode }) => mode === "rail") } }),
+  );
+
+  await page.goto("/");
+  await expect(page.getByRole("checkbox", { name: "Запад" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Центр" }).check();
+  await page.getByRole("checkbox", { name: "Восток" }).check();
+  await page.getByRole("button", { name: "Анализировать связи" }).click();
+  await page.getByRole("tab", { name: "Связи регионов" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Запад → Центр" })).toContainText("28");
+  await expect(page.getByRole("row").filter({ hasText: "Центр → Восток" })).toContainText("32");
+  await expect(page.getByRole("row").filter({ hasText: "Центр → Запад" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Показать на карте связь Запад → Центр" }).click();
+  await expect(page.locator(".stat-card").nth(1).locator("strong")).toHaveText("1");
+  await page.getByRole("button", { name: "Железная дорога" }).click();
+  await expect(page.getByText("Нет прямых связей", { exact: true })).toBeVisible();
+  await expect(page.locator(".stat-card").nth(1).locator("strong")).toHaveText("0");
+  await page.getByLabel("Связи на карте").selectOption({ label: "Центр → Восток" });
+  await expect(page.locator(".stat-card").nth(1).locator("strong")).toHaveText("1");
+
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Восток" })).toBeChecked();
+  await page.getByRole("tab", { name: "Связи регионов" }).click();
+  await expect(page.getByRole("row")).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
 
 test("example is clearly labelled, supports node inspection and never starts a build", async ({
   page,

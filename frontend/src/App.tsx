@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowDownToLine,
@@ -13,7 +13,6 @@ import {
   Download,
   FileJson,
   FolderOpen,
-  Globe2,
   Hexagon,
   Layers3,
   LoaderCircle,
@@ -32,7 +31,9 @@ import GraphMap from "./components/map/GraphMap";
 import DebugPanel from "./components/workbench/DebugPanel";
 import { CoverageView, NodesTable } from "./components/workbench/DataViews";
 import ApiReference from "./components/workbench/ApiReference";
+import RegionConnections from "./components/workbench/RegionConnections";
 import { getCoverage, getExport, saveFile } from "./api/graphs";
+import { getRegionConnections } from "./data/regionConnections";
 import { useLogistics } from "./hooks/useLogistics";
 import type {
   Bounds,
@@ -44,7 +45,8 @@ import type {
 import { exportFormats, modeColors, modeNames, modes } from "./types/graph";
 import "./App.css";
 
-type Tab = "map" | "nodes" | "coverage" | "api";
+type Tab = "map" | "nodes" | "connections" | "coverage" | "api";
+const allConnections = "all-connections";
 const formatNumber = (n: number) =>
   new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(n);
 const fieldNames: Record<keyof Bounds, string> = {
@@ -61,7 +63,7 @@ const initialBounds = {
 };
 function App() {
   const app = useLogistics();
-  const [tab, setTab] = useState<Tab>("map");
+  const [requestedTab, setTab] = useState<Tab>("map");
   const [toolsOpen, setToolsOpen] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -86,7 +88,11 @@ function App() {
   }, [toolsOpen]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [areaMode, setAreaMode] = useState(false);
-  const [regionId, setRegionId] = useState("");
+  const [regionIds, setRegionIds] = useState<string[] | null>(null);
+  const [connectionFilter, setConnectionFilter] = useState({
+    graphId: "",
+    id: "",
+  });
   const [boundsFields, setBoundsFields] = useState(initialBounds);
   const [drawing, setDrawing] = useState(false);
   const [selected, setSelected] = useState<LogisticsNode | null>(null);
@@ -101,7 +107,14 @@ function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [copied, setCopied] = useState(false);
-  const selectedRegionId = regionId || app.regions[0]?.id || "";
+  const defaultRegion =
+    app.regions.find(({ id }) => id === "spb-leningrad") ?? app.regions[0];
+  const selectedRegionIds = (
+    regionIds ??
+    app.graph.regions?.map(({ id }) => id) ??
+    (defaultRegion ? [defaultRegion.id] : [])
+  ).filter((id) => app.regions.some((region) => region.id === id));
+  const multiRegion = selectedRegionIds.length > 1;
   const bounds = Object.fromEntries(
     Object.entries(boundsFields).map(([key, value]) => [key, Number(value)]),
   ) as unknown as Bounds;
@@ -116,7 +129,39 @@ function App() {
     bounds.south < bounds.north;
   const requestBody: BuildRequest = areaMode
     ? { bounds }
-    : { region_id: selectedRegionId };
+    : multiRegion
+      ? { region_ids: selectedRegionIds }
+      : { region_id: selectedRegionIds[0] ?? "" };
+  const graphRegions = app.graph.regions;
+  const tab =
+    requestedTab === "connections" && !graphRegions ? "map" : requestedTab;
+  const connections = useMemo(
+    () => getRegionConnections(app.viewGraph),
+    [app.viewGraph],
+  );
+  const connectionId =
+    connectionFilter.graphId === app.graph.id ? connectionFilter.id : "";
+  const mapGraph = useMemo(() => {
+    if (!connectionId) return app.viewGraph;
+    const matches =
+      connectionId === allConnections
+        ? connections
+        : connections.filter(({ id }) => id === connectionId);
+    const edges = [
+      ...new Set(matches.flatMap((connection) => connection.edges)),
+    ];
+    const nodeIds = new Set(
+      edges.flatMap((edge) => [edge.from_node_id, edge.to_node_id]),
+    );
+    return {
+      ...app.viewGraph,
+      edges,
+      nodes: app.viewGraph.nodes.filter(({ id }) => nodeIds.has(id)),
+    };
+  }, [app.viewGraph, connectionId, connections]);
+  const displayedGraph = tab === "map" ? mapGraph : app.viewGraph;
+  const showConnectionStats = tab === "map" && !!connectionId;
+  const modeSummaryGraph = showConnectionStats ? mapGraph : app.graph;
   const currentCoverage =
     coverage?.id === app.graph.id ? coverage.value : app.graph.coverage;
   const connectionLabel =
@@ -125,12 +170,12 @@ function App() {
       : app.health === "checking"
         ? "Проверка соединения"
         : "Сервис недоступен";
-  const totalKM = app.viewGraph.edges.reduce(
+  const totalKM = displayedGraph.edges.reduce(
     (sum, edge) => sum + edge.distance_km,
     0,
   );
   const availableModes = modes.filter((mode) =>
-    app.graph.nodes.some((node) => node.modes.includes(mode)),
+    modeSummaryGraph.nodes.some((node) => node.modes.includes(mode)),
   );
   function notify(message: string) {
     setToast(message);
@@ -150,6 +195,11 @@ function App() {
     setSelected(null);
     setTab("map");
     await app.build(requestBody);
+  }
+  function filterConnections(id: string) {
+    setSelected(null);
+    setConnectionFilter({ graphId: app.graph.id, id });
+    setTab("map");
   }
   async function refreshCoverage() {
     setRefreshingCoverage(true);
@@ -278,7 +328,7 @@ function App() {
                         </button>
                       ))
                     )}
-                    {app.mode !== "all" && (
+                    {(app.mode !== "all" || connectionId) && (
                       <p>Экспортируется весь граф, без фильтра.</p>
                     )}
                   </div>
@@ -396,7 +446,7 @@ function App() {
               className={!areaMode ? "active" : ""}
               onClick={() => setAreaMode(false)}
             >
-              <MapPin size={14} /> Регион
+              <MapPin size={14} /> Регионы
             </button>
             <button
               className={areaMode ? "active" : ""}
@@ -446,44 +496,57 @@ function App() {
               )}
             </div>
           ) : (
-            <div className="region-form">
-              <label className="field-label" htmlFor="region-select">
-                Регион
-              </label>
-              <div className="select-wrap">
-                <Globe2 size={16} />
-                <select
-                  id="region-select"
-                  value={selectedRegionId}
-                  onChange={(e) => setRegionId(e.target.value)}
-                  disabled={!app.regions.length}
-                >
-                  <option value="" disabled>
-                    {app.health === "checking"
-                      ? "Получение регионов…"
-                      : "Подключите backend"}
-                  </option>
-                  {app.regions.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
+            <fieldset className="region-form" disabled={app.busy}>
+              <legend className="field-label">Выберите регионы</legend>
+              {app.regions.length ? (
+                <div className="region-options">
+                  {app.regions.map(({ id, name }) => (
+                    <label key={id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedRegionIds.includes(id)}
+                        onChange={(event) =>
+                          setRegionIds(
+                            event.target.checked
+                              ? [...selectedRegionIds, id]
+                              : selectedRegionIds.filter(
+                                  (selectedId) => selectedId !== id,
+                                ),
+                          )
+                        }
+                      />
+                      {name}
+                    </label>
                   ))}
-                </select>
-                <ChevronDown size={13} />
-              </div>
-            </div>
+                </div>
+              ) : (
+                <p className="region-status">
+                  {app.health === "checking"
+                    ? "Получение регионов…"
+                    : app.health === "offline"
+                      ? "Подключите backend"
+                      : "Нет доступных регионов"}
+                </p>
+              )}
+            </fieldset>
           )}
           <button
             className="primary-button build-button"
             onClick={() => void startBuild()}
-            disabled={app.busy || (areaMode ? !boundsValid : !selectedRegionId)}
+            disabled={
+              app.busy || (areaMode ? !boundsValid : !selectedRegionIds.length)
+            }
           >
             {app.busy ? (
               <LoaderCircle size={17} className="spin" />
             ) : (
               <Play size={15} fill="currentColor" />
             )}
-            {app.busy ? "Построение графа…" : "Построить граф"}
+            {app.busy
+              ? "Построение графа…"
+              : !areaMode && multiRegion
+                ? "Анализировать связи"
+                : "Построить граф"}
             {!app.busy && <ArrowRight size={16} />}
           </button>
           {(app.busy || app.pendingJobId || app.job) && (
@@ -577,7 +640,7 @@ function App() {
               </span>
               <div>
                 <span>Узлы</span>
-                <strong>{formatNumber(app.viewGraph.nodes.length)}</strong>
+                <strong>{formatNumber(displayedGraph.nodes.length)}</strong>
               </div>
               <span className="stat-caption">объектов</span>
             </article>
@@ -587,7 +650,7 @@ function App() {
               </span>
               <div>
                 <span>Связи</span>
-                <strong>{formatNumber(app.viewGraph.edges.length)}</strong>
+                <strong>{formatNumber(displayedGraph.edges.length)}</strong>
               </div>
               <span className="stat-caption">дуг</span>
             </article>
@@ -598,7 +661,9 @@ function App() {
               <div>
                 <span>Транспорт</span>
                 <strong>
-                  {app.mode === "all" ? availableModes.length : 1}
+                  {app.mode === "all" || showConnectionStats
+                    ? availableModes.length
+                    : 1}
                   <small> / 5</small>
                 </strong>
               </div>
@@ -621,6 +686,15 @@ function App() {
                 {(
                   [
                     { id: "map", label: "Карта сети", icon: Map },
+                    ...(graphRegions
+                      ? [
+                          {
+                            id: "connections",
+                            label: "Связи регионов",
+                            icon: Route,
+                          } as const,
+                        ]
+                      : []),
                     { id: "nodes", label: "Узлы", icon: Waypoints },
                     {
                       id: "coverage",
@@ -655,7 +729,7 @@ function App() {
                   : "Результат backend"}
               </span>
             </div>
-            {(tab === "map" || tab === "nodes") && (
+            {(tab === "map" || tab === "nodes" || tab === "connections") && (
               <div className="transport-toolbar">
                 <button
                   className={app.mode === "all" ? "active" : ""}
@@ -684,9 +758,38 @@ function App() {
                 {app.filtering && <LoaderCircle size={14} className="spin" />}
               </div>
             )}
+            {tab === "map" && graphRegions && (
+              <label className="connection-filter">
+                Связи на карте
+                <select
+                  value={connectionId}
+                  onChange={(event) => filterConnections(event.target.value)}
+                >
+                  <option value="">Весь граф</option>
+                  <option value={allConnections}>
+                    Все межрегиональные связи
+                  </option>
+                  {connectionId &&
+                    connectionId !== allConnections &&
+                    !connections.some(({ id }) => id === connectionId) && (
+                      <option value={connectionId}>
+                        Выбранное направление (0 дуг)
+                      </option>
+                    )}
+                  {connections.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                {connectionId && !mapGraph.edges.length && (
+                  <span role="status">Нет прямых связей</span>
+                )}
+              </label>
+            )}
             {tab === "map" && (
               <GraphMap
-                graph={app.viewGraph}
+                graph={mapGraph}
                 selected={selected}
                 onSelect={setSelected}
                 drawing={drawing}
@@ -695,10 +798,18 @@ function App() {
                 previewBounds={areaMode && boundsValid ? bounds : undefined}
               />
             )}
+            {tab === "connections" && graphRegions && (
+              <RegionConnections
+                regions={graphRegions}
+                connections={connections}
+                onShow={filterConnections}
+              />
+            )}
             {tab === "nodes" && (
               <NodesTable
                 graph={app.viewGraph}
                 onSelect={(node) => {
+                  setConnectionFilter({ graphId: "", id: "" });
                   setSelected(node);
                   setTab("map");
                 }}
