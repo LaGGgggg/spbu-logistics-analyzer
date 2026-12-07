@@ -17,6 +17,7 @@ import type { Place } from './api/geocode';
 import { getCurrentUser, logout, type AuthUser } from './api/auth';
 import { AuthPage } from './auth/AuthPage';
 import { LogoutDialog } from './auth/LogoutDialog'
+import { findShortestRoute } from './lib/route'
 
 function isUnauthorized(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 401
@@ -43,6 +44,26 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
+
+  const [startId, setStartId] = useState<string | null>(null)
+  const [endId, setEndId] = useState<string | null>(null)
+
+  const resetRoute = useCallback(() => {
+    setStartId(null)
+    setEndId(null)
+  }, [])
+
+  const route = useMemo(() => {
+    if (!graph || startId === null || endId === null) return null
+    return findShortestRoute(graph, startId, endId)
+  }, [graph, startId, endId])
+
+  const routeEdges = useMemo(() => {
+    if (!graph || !route) return []
+
+    const ids = new Set(route.segments.map((segment) => segment.edgeId))
+    return graph.edges.filter((edge) => ids.has(edge.id))
+  }, [graph, route])
 
   useEffect(() => {
     let cancelled = false
@@ -109,6 +130,7 @@ function App() {
 
 
     setBuilding(true)
+        resetRoute()
     setError(null)
     setSelectedNodeId(null)
     setBuiltOptimization(optimization)
@@ -170,6 +192,25 @@ function App() {
     setRightOpen(true)
   }, [])
 
+  function handleMapNodeClick(id: string) {
+    if (drawMode || building) return
+
+    if (!rightOpen || rightTab !== 'route') {
+      handleSelectNode(id)
+      return
+    }
+
+    if (startId === null) {
+      setStartId(id)
+      return
+    }
+
+    if (endId === null && id !== startId) {
+      setEndId(id)
+    }
+  }
+
+
   const handleFocusNode = useCallback((id: string) => {
     handleSelectNode(id)
     const node = graph?.nodes.find((n) => n.id === id)
@@ -187,80 +228,99 @@ function App() {
     logout().finally(() => setUser(null))
   }, [])
 
-  return (    <>
-      <AppLayout
-        rightOpen={rightOpen}
-        onRightOpenChange={setRightOpen}
-        header={<Header graphId={graph?.id} regionName={region?.name} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
-        left={
-          <>
-            <BuildPanel
-              bbox={bbox}
-              regionName={region?.name}
-              drawMode={drawMode}
-              building={building}
-              error={error}
-              optimization={optimization}
-              optimizationStale={graph != null && builtOptimization !== null && optimization !== builtOptimization}
-              onOptimizationChange={setOptimization}
-              onToggleDraw={() => setDrawMode((v) => !v)}
-              onClearBBox={() => { resetResult(); setBBox(null); setRegion(null) }}
-              onSelectPlace={handleSelectPlace}
-              onBuild={handleBuild}
-              onCancelBuild={handleCancelBuild}
-            />
-            {graph && (
-              <LayersPanel
-                visibleModes={visibleModes}
-                counts={modeCounts}
-                onToggleMode={toggleMode}
-                kindCounts={kindCounts}
-                hiddenKinds={hiddenKinds}
-                onToggleKind={toggleKind}
-                showEdges={showEdges}
-                onShowEdgesChange={setShowEdges}
-              />
-            )}
-          </>
-        }
-        right={
-          <RightPanel
-            graph={graph}
-            activeTab={rightTab}
-            onTabChange={setRightTab}
-            selectedNodeId={selectedNodeId}
-            onSelectNode={handleFocusNode}
+  return (<>
+    <AppLayout
+      rightOpen={rightOpen}
+      onRightOpenChange={setRightOpen}
+      header={<Header graphId={graph?.id} regionName={region?.name} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
+      left={
+        <>
+          <BuildPanel
+            bbox={bbox}
+            regionName={region?.name}
+            drawMode={drawMode}
+            building={building}
+            error={error}
+            optimization={optimization}
+            optimizationStale={graph != null && builtOptimization !== null && optimization !== builtOptimization}
+            onOptimizationChange={setOptimization}
+            onToggleDraw={() => setDrawMode((v) => !v)}
+            onClearBBox={() => { resetResult(); setBBox(null); setRegion(null) }}
+            onSelectPlace={handleSelectPlace}
+            onBuild={handleBuild}
+            onCancelBuild={handleCancelBuild}
           />
-        }
-      >
-        <MapView
-          bbox={bbox}
+          {graph && (
+            <button
+              type="button"
+              disabled={building || drawMode}
+              className="mx-4 my-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
+              onClick={() => {
+                resetRoute()
+                setRightTab('route')
+                setRightOpen(true)
+              }}
+            >
+              Построить маршрут
+            </button>
+          )}
+          {graph && (
+            <LayersPanel
+              visibleModes={visibleModes}
+              counts={modeCounts}
+              onToggleMode={toggleMode}
+              kindCounts={kindCounts}
+              hiddenKinds={hiddenKinds}
+              onToggleKind={toggleKind}
+              showEdges={showEdges}
+              onShowEdgesChange={setShowEdges}
+            />
+          )}
+        </>
+      }
+      right={
+        <RightPanel
           graph={graph}
-          nodes={displayNodes}
-          edges={displayEdges}
-          drawMode={drawMode}
-          building={building}
-          onDrawn={handleDrawn}
-          onDrawCancel={cancelDraw}
-          region={region}
-          onSelectPlace={handleSelectPlace}
+          activeTab={rightTab}
+          onTabChange={setRightTab}
           selectedNodeId={selectedNodeId}
-          onSelectNode={handleSelectNode}
-          focusPoint={focusPoint}
+          onSelectNode={handleFocusNode}
+          startId={startId}
+          endId={endId}
+          route={route}
+          onResetRoute={resetRoute}
         />
-
-
-      </AppLayout>
-      {authOpen && <AuthPage onSuccess={handleAuthSuccess} onClose={closeAuth} />}
-      <LogoutDialog
-        open={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
-        onConfirm={() => {
-          setLogoutOpen(false)
-          handleLogout()
-        }}
+      }
+    >
+      <MapView
+        bbox={bbox}
+        graph={graph}
+        nodes={displayNodes}
+        edges={displayEdges}
+        routeEdges={rightOpen && rightTab === 'route' ? routeEdges : []}
+        drawMode={drawMode}
+        building={building}
+        onDrawn={handleDrawn}
+        onDrawCancel={cancelDraw}
+        region={region}
+        onSelectPlace={handleSelectPlace}
+        selectedNodeId={rightOpen && rightTab === 'route' ? endId ?? startId : selectedNodeId}
+        onSelectNode={handleMapNodeClick}
+        focusPoint={focusPoint}
       />
-    </>
+
+
+    </AppLayout>
+    {authOpen && <AuthPage onSuccess={handleAuthSuccess} onClose={closeAuth} />}
+    <LogoutDialog
+      open={logoutOpen}
+      onClose={() => setLogoutOpen(false)}
+      onConfirm={() => {
+        setLogoutOpen(false)
+        handleLogout()
+      }}
+    />
+  </>
   )
 }
 
