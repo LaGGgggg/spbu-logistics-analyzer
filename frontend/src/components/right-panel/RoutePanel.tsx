@@ -27,15 +27,33 @@ export function RoutePanel({
         [graph.nodes],
     )
 
+    const linked = useMemo(() => {
+        const ids = new Set<string>()
+        for (const edge of graph.edges) {
+            ids.add(edge.from_node_id)
+            ids.add(edge.to_node_id)
+        }
+        return ids
+    }, [graph.edges])
+
     function nodeName(id: string) {
         return names.get(id)?.trim() || id
     }
 
+    const isolated = [startId, endId].filter((id): id is string => id !== null && !linked.has(id))
+
     if (startId === null) {
         return (
-            <p className="text-sm text-muted-foreground">
-                Выберите на карте пункт отправления.
-            </p>
+            <section className="space-y-3">
+                <h2 className="font-semibold">Маршрут</h2>
+                <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+                    <li>Щёлкните на карте пункт отправления.</li>
+                    <li>Затем — пункт назначения.</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">
+                    Маршрут ищется по связям графа с наименьшей суммарной длиной.
+                </p>
+            </section>
         )
     }
 
@@ -59,6 +77,11 @@ export function RoutePanel({
                         <p className="text-muted-foreground">
                             Теперь выберите на карте пункт назначения.
                         </p>
+                        {isolated.length > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                У этого пункта нет связей в графе, маршрут от него не построится.
+                            </p>
+                        )}
                     </>
                 ) : (
                     <>
@@ -66,7 +89,14 @@ export function RoutePanel({
                             {nodeName(startId)} → {nodeName(endId)}
                         </p>
                         {route === null ? (
-                            <p>Между этими пунктами нет пути в выбранном направлении.</p>
+                            <div className="mt-2 rounded-md border border-signal/40 bg-signal/10 p-3">
+                                <p className="font-medium">Путь не найден</p>
+                                <p className="mt-1 text-muted-foreground">
+                                    {isolated.length > 0
+                                        ? `У пункта «${nodeName(isolated[0])}» нет связей в графе: например, для портов морские маршруты пока не строятся. Выберите другой пункт.`
+                                        : 'Эти пункты лежат в разных частях сети, которые не соединены между собой.'}
+                                </p>
+                            </div>
                         ) : (
                             <p className="text-muted-foreground">
                                 {distanceFormat.format(route.distanceKm)} км
