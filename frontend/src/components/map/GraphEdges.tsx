@@ -10,7 +10,7 @@ export function GraphEdges({ edges }: { edges: LogisticsEdge[] }) {
                     key={edge.id}
                     positions={edge.geometry.map((p) => [p.latitude, p.longitude])}
                     pathOptions={{
-                        color: MODE_COLOR[edge.mode] ?? '#94a3b8',
+                        color: MODE_COLOR[edge.mode] ?? 'var(--map-unclassified)',
                         weight: 2,
                         opacity: 0.7,
                     }}

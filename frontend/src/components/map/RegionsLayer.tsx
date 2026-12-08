@@ -5,8 +5,8 @@ import type { GeoJSON as LeafletGeoJSON, Layer, Polygon, PathOptions } from 'lea
 import type { Place } from '@/api/geocode'
 import { normalizeArea } from '@/lib/geo'
 
-const BASE: PathOptions = { color: '#64748b', weight: 0.8, fillOpacity: 0, opacity: 0.5 }
-const HOVER: PathOptions = { color: '#2563eb', weight: 1.5, fillColor: '#2563eb', fillOpacity: 0.05, opacity: 0.5 }
+const BASE: PathOptions = { color: '#736d64', weight: 0.8, fillOpacity: 0, opacity: 0.5 }
+const HOVER: PathOptions = { color: 'var(--map-boundary)', weight: 1.5, fillColor: 'var(--map-boundary)', fillOpacity: 0.05, opacity: 0.5 }
 
 type RegionsLayerProps = {
     active: boolean

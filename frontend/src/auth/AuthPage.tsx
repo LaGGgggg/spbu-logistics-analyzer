@@ -42,7 +42,7 @@ export function AuthPage({ onSuccess, onClose }: AuthPageProps) {
                 <img
                     src="/images/auth-port.webp"
                     alt="Контейнерный терминал морского порта с высоты"
-                    className="absolute inset-0 size-full object-cover"
+                    className="absolute inset-0 size-full object-cover grayscale sepia-[.15]"
                 />
             </div>
         </div>
