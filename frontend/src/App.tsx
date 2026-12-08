@@ -18,6 +18,9 @@ import { getCurrentUser, logout, type AuthUser } from './api/auth';
 import { AuthPage } from './auth/AuthPage';
 import { LogoutDialog } from './auth/LogoutDialog'
 import { findShortestRoute } from './lib/route'
+import { unionBounds } from './lib/geo'
+import { Route } from 'lucide-react'
+import { Button } from './components/ui/button'
 
 function isUnauthorized(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 401
@@ -36,7 +39,8 @@ function App() {
   const [showEdges, setShowEdges] = useState(true)
   const [optimization, setOptimization] = useState(100)
   const [builtOptimization, setBuiltOptimization] = useState<number | null>(null)
-  const [region, setRegion] = useState<MapRegion | null>(null)
+  const [regions, setRegions] = useState<MapRegion[]>([])
+  const regionName = regions.length > 0 ? regions.map((r) => r.name).join(' + ') : undefined
   const [rightOpen, setRightOpen] = useState(false)
   const [rightTab, setRightTab] = useState<RightTab>('statistics')
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
@@ -57,6 +61,8 @@ function App() {
     if (!graph || startId === null || endId === null) return null
     return findShortestRoute(graph, startId, endId)
   }, [graph, startId, endId])
+
+  const routeMode = rightOpen && rightTab === 'route'
 
   const routeEdges = useMemo(() => {
     if (!graph || !route) return []
@@ -138,6 +144,8 @@ function App() {
     try {
       const graphId = await buildGraph(bbox, optimization, controller.signal, (jobId) => { jobIdRef.current = jobId })
       setGraph(await getGraph(graphId, controller.signal))
+      setRightTab('statistics')
+      setRightOpen(true)
     }
     catch (e) {
       if (axios.isCancel(e) || (e instanceof DOMException && e.name === 'AbortError')) return
@@ -175,16 +183,27 @@ function App() {
   const handleDrawn = useCallback((b: BBox) => {
     resetResult()
     setBBox(b)
-    setRegion(null)
+    setRegions([])
     setDrawMode(false)
   }, [resetResult])
   const cancelDraw = useCallback(() => setDrawMode(false), [])
 
-  const handleSelectPlace = useCallback((p: Place) => {
+  const applyRegions = useCallback((next: MapRegion[]) => {
     resetResult()
-    setBBox(p.bounds)
-    setRegion({ id: String(p.id), name: p.name.split(',')[0], geometry: p.geometry })
+    setRegions(next)
+    setBBox(next.length > 0 ? unionBounds(next.map((r) => r.bounds)) : null)
   }, [resetResult])
+
+  const handleSelectPlace = useCallback((p: Place, additive = false) => {
+    const picked: MapRegion = { id: String(p.id), name: p.name.split(',')[0], geometry: p.geometry, bounds: p.bounds }
+    if (!additive) return applyRegions([picked])
+    const exists = regions.some((r) => r.id === picked.id)
+    applyRegions(exists ? regions.filter((r) => r.id !== picked.id) : [...regions, picked])
+  }, [regions, applyRegions])
+
+  const handleRemoveRegion = useCallback((id: string) => {
+    applyRegions(regions.filter((r) => r.id !== id))
+  }, [regions, applyRegions])
 
   const handleSelectNode = useCallback((id: string) => {
     setSelectedNodeId(id)
@@ -205,9 +224,13 @@ function App() {
       return
     }
 
-    if (endId === null && id !== startId) {
-      setEndId(id)
+    if (endId === null) {
+      if (id !== startId) setEndId(id)
+      return
     }
+
+    setStartId(id)
+    setEndId(null)
   }
 
 
@@ -232,12 +255,14 @@ function App() {
     <AppLayout
       rightOpen={rightOpen}
       onRightOpenChange={setRightOpen}
-      header={<Header graphId={graph?.id} regionName={region?.name} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
+      header={<Header graphId={graph?.id} regionName={regionName} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
       left={
         <>
           <BuildPanel
             bbox={bbox}
-            regionName={region?.name}
+            regionName={regionName}
+            regions={regions}
+            onRemoveRegion={handleRemoveRegion}
             drawMode={drawMode}
             building={building}
             error={error}
@@ -245,24 +270,27 @@ function App() {
             optimizationStale={graph != null && builtOptimization !== null && optimization !== builtOptimization}
             onOptimizationChange={setOptimization}
             onToggleDraw={() => setDrawMode((v) => !v)}
-            onClearBBox={() => { resetResult(); setBBox(null); setRegion(null) }}
+            onClearBBox={() => { resetResult(); setBBox(null); setRegions([]) }}
             onSelectPlace={handleSelectPlace}
             onBuild={handleBuild}
             onCancelBuild={handleCancelBuild}
           />
           {graph && (
-            <button
-              type="button"
-              disabled={building || drawMode}
-              className="mx-4 my-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
-              onClick={() => {
-                resetRoute()
-                setRightTab('route')
-                setRightOpen(true)
-              }}
-            >
-              Построить маршрут
-            </button>
+            <div className="border-t px-4 py-4">
+              <Button
+                variant={routeMode ? 'default' : 'outline'}
+                className="h-10 w-full"
+                disabled={building || drawMode}
+                onClick={() => {
+                  resetRoute()
+                  setRightTab('route')
+                  setRightOpen(true)
+                }}
+              >
+                <Route data-icon="inline-start" />
+                {routeMode && startId !== null ? 'Новый маршрут' : 'Построить маршрут'}
+              </Button>
+            </div>
           )}
           {graph && (
             <LayersPanel
@@ -297,14 +325,14 @@ function App() {
         graph={graph}
         nodes={displayNodes}
         edges={displayEdges}
-        routeEdges={rightOpen && rightTab === 'route' ? routeEdges : []}
+        routeEdges={routeMode ? routeEdges : []}
         drawMode={drawMode}
         building={building}
         onDrawn={handleDrawn}
         onDrawCancel={cancelDraw}
-        region={region}
+        regions={regions}
         onSelectPlace={handleSelectPlace}
-        selectedNodeId={rightOpen && rightTab === 'route' ? endId ?? startId : selectedNodeId}
+        selectedNodeId={routeMode ? endId ?? startId : selectedNodeId}
         onSelectNode={handleMapNodeClick}
         focusPoint={focusPoint}
       />

@@ -1,12 +1,14 @@
 import 'leaflet/dist/leaflet.css'
-import type { GeoJsonObject } from 'geojson'
+import type { FeatureCollection, GeoJsonObject, Geometry } from 'geojson'
 import { MapContainer, TileLayer, GeoJSON, ScaleControl, Rectangle, Pane, Polyline } from 'react-leaflet'
 import { FitToRegion } from './FitToRegion'
 import { RegionsLayer } from './RegionsLayer'
 import { BBoxDrawer, type BBox } from './BBoxDrawer'
-import type { Coordinates, LogisticsEdge, LogisticsGraph, LogisticsNode } from '@/api/types'
+import { useMemo } from 'react'
+import type { Bounds, Coordinates, LogisticsEdge, LogisticsGraph, LogisticsNode } from '@/api/types'
 import { GraphNodes } from './GraphNodes'
 import { FitToNodes } from './FitToNodes'
+import { FitToRoute } from './FitToRoute'
 import { GraphEdges } from './GraphEdges'
 import type { Place } from '@/api/geocode'
 import { MapResizer } from './MapResizer'
@@ -19,10 +21,11 @@ export type MapRegion = {
     id: string,
     name: string,
     geometry: GeoJsonObject
+    bounds: Bounds
 }
 
 type MapViewProps = {
-    region?: MapRegion | null
+    regions?: MapRegion[]
     bbox?: BBox | null
     drawMode?: boolean
     building?: boolean
@@ -32,7 +35,7 @@ type MapViewProps = {
     nodes?: LogisticsNode[]
     edges?: LogisticsEdge[]
     routeEdges?: LogisticsEdge[]
-    onSelectPlace?: (p: Place) => void
+    onSelectPlace?: (p: Place, additive: boolean) => void
     selectedNodeId?: string | null
     onSelectNode?: (id: string) => void
     focusPoint?: Coordinates | null
@@ -42,7 +45,7 @@ const DEFAULT_CENTER: [number, number] = [61, 90]
 const DEFAULT_ZOOM = 3
 
 export function MapView({
-    region,
+    regions = [],
     bbox,
     graph,
     nodes = [],
@@ -57,6 +60,10 @@ export function MapView({
     onSelectNode,
     focusPoint = null,
 }: MapViewProps) {
+    const regionsArea = useMemo<FeatureCollection>(() => ({
+        type: 'FeatureCollection',
+        features: regions.map((r) => ({ type: 'Feature', properties: {}, geometry: r.geometry as Geometry })),
+    }), [regions])
 
 
     return (
@@ -75,7 +82,7 @@ export function MapView({
             <ScaleControl position="bottomleft" imperial={false} />
             <MapResizer />
             <PanToPoint target={focusPoint} />
-            <RegionsLayer active={!drawMode && !building} hoverFill={!graph} lockedId={graph && region ? Number(region.id) : null} onSelect={onSelectPlace} />
+            <RegionsLayer active={!drawMode && !building && !graph} hoverFill={!graph} lockedIds={graph ? regions.map((r) => Number(r.id)) : undefined} onSelect={onSelectPlace} />
 
 
             <BBoxDrawer active={drawMode} onDrawn={onDrawn} onCancel={onDrawCancel} />
@@ -83,12 +90,15 @@ export function MapView({
             {bbox && (
                 <Rectangle
                     bounds={[[bbox.south, bbox.west], [bbox.north, bbox.east]]}
-                    pathOptions={{ color: '#2563eb', weight: 1.5, dashArray: '6 6', fill: !graph, fillOpacity: 0.05 }}
+                    pathOptions={graph
+                        ? { color: '#94a3b8', weight: 1, dashArray: '4 6', opacity: 0.7, fill: false }
+                        : { color: '#2563eb', weight: 1.5, dashArray: '6 6', fillOpacity: 0.05 }}
                     interactive={false}
                 />
             )}
 
             {graph && <FitToNodes nodes={graph.nodes} />}
+            {routeEdges.length > 0 && <FitToRoute edges={routeEdges} />}
             <Pane name="graph" style={{ zIndex: 450 }}>
                 <GraphEdges edges={edges} />
                 {routeEdges.map((edge) => (
@@ -110,17 +120,17 @@ export function MapView({
             </Pane>
 
 
-            {region && (
-                <>
-                    <GeoJSON
-                        key={`${region.id}-${graph ? 'built' : 'draft'}`}
-                        data={region.geometry}
-                        interactive={false}
-                        style={{ color: '#2563eb', weight: 2, fillOpacity: graph ? 0 : 0.08 }}
-                    />
-                    <FitToRegion geometry={region.geometry} />
-                </>
-            )}
+            {regions.map((r) => (
+                <GeoJSON
+                    key={`${r.id}-${graph ? 'built' : 'draft'}`}
+                    data={r.geometry}
+                    interactive={false}
+                    style={graph
+                        ? { color: '#475569', weight: 1.5, opacity: 0.8, dashArray: '2 4', fillOpacity: 0 }
+                        : { color: '#2563eb', weight: 2, fillOpacity: 0.08 }}
+                />
+            ))}
+            {regions.length > 0 && <FitToRegion geometry={regionsArea} />}
 
 
             {drawMode && (
