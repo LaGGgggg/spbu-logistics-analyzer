@@ -78,7 +78,7 @@ export function KeyIndicators({ graph }: KeyIndicatorsProps) {
             </h2>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-md border bg-muted/50 p-3">
+                <div className="rounded-md border bg-card p-3">
                     <p className="text-xs text-muted-foreground">
                         Узлов
                     </p>
@@ -88,7 +88,7 @@ export function KeyIndicators({ graph }: KeyIndicatorsProps) {
                     </p>
                 </div>
 
-                <div className="rounded-md border bg-muted/50 p-3">
+                <div className="rounded-md border bg-card p-3">
                     <p className="text-xs text-muted-foreground">
                         Рёбер
                     </p>
@@ -98,7 +98,7 @@ export function KeyIndicators({ graph }: KeyIndicatorsProps) {
                     </p>
                 </div>
 
-                <div className="rounded-md border bg-muted/50 p-3">
+                <div className="rounded-md border bg-card p-3">
                     <p className="text-xs text-muted-foreground">
                         Суммарная длина связей
                     </p>
@@ -116,7 +116,7 @@ export function KeyIndicators({ graph }: KeyIndicatorsProps) {
                     </p>
                 </div>
 
-                <div className="rounded-md border bg-muted/50 p-3">
+                <div className="rounded-md border bg-card p-3">
                     <p className="text-xs text-muted-foreground">
                         Средняя длина ребра
                     </p>
@@ -134,7 +134,7 @@ export function KeyIndicators({ graph }: KeyIndicatorsProps) {
                     </p>
                 </div>
 
-                <div className="rounded-md border bg-muted/50 p-3">
+                <div className="rounded-md border bg-card p-3">
                     <p className="text-xs text-muted-foreground">
                         Плотность графа
                     </p>
@@ -148,7 +148,7 @@ export function KeyIndicators({ graph }: KeyIndicatorsProps) {
                     </p>
                 </div>
 
-                <div className="rounded-md border bg-muted/50 p-3">
+                <div className="rounded-md border bg-card p-3">
                     <p className="text-xs text-muted-foreground">
                         Компонентов связности
                     </p>

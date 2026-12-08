@@ -85,7 +85,7 @@ export function BuildPanel({ bbox, regionName, drawMode, building, error, optimi
     return (
         <div>
             {onOpenStarter && (
-                <section className="space-y-3 border-b bg-secondary/50 p-4" aria-labelledby="starter-heading">
+                <section className="space-y-3 border-b bg-card p-4" aria-labelledby="starter-heading">
                     <div className="space-y-1">
                         <h2 id="starter-heading" className="text-base font-semibold tracking-tight">Спланируйте перевозку</h2>
                         <p className="text-sm text-muted-foreground">Выберите готовый пример на учебных данных.</p>
@@ -96,9 +96,9 @@ export function BuildPanel({ bbox, regionName, drawMode, building, error, optimi
                             return (
                                 <li key={scenario.id}>
                                     <button type="button" aria-current={starterId === scenario.id ? 'true' : undefined}
-                                        className="group flex w-full items-center gap-2.5 rounded-lg border bg-card p-2.5 text-left transition-colors hover:border-primary/45 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-current:border-primary/45 aria-current:bg-accent/50"
+                                        className="group flex w-full items-center gap-2.5 rounded-lg border bg-card p-2.5 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-current:border-primary"
                                         onClick={() => onOpenStarter(scenario)}>
-                                        <span className="grid size-8 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
+                                        <span className="grid size-8 shrink-0 place-items-center rounded-md border text-primary">
                                             <Icon className="size-4" aria-hidden="true" />
                                         </span>
                                         <span className="min-w-0 flex-1">
@@ -233,7 +233,7 @@ export function BuildPanel({ bbox, regionName, drawMode, building, error, optimi
                 </div>
 
                 <div className="flex gap-2">
-                    <Button className="h-11 flex-1 bg-signal text-signal-foreground hover:bg-signal/85" disabled={!bbox || building} onClick={onBuild}>
+                    <Button className="h-11 flex-1 bg-signal text-signal-foreground hover:bg-signal/85 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100" disabled={!bbox || building} onClick={onBuild}>
                         {building
                             ? <Loader2 data-icon="inline-start" className="animate-spin" />
                             : <Network data-icon="inline-start" />}

@@ -162,7 +162,7 @@ export function RoutePanel({
             </div>
 
             {scenario?.id === 'return' && startId === scenario.startId && endId === scenario.endId && (
-                <p className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground">
+                <p className="rounded-md border bg-card px-3 py-2 text-sm">
                     В обратном направлении судно не ходит. Груз можно вернуть по железной дороге.
                 </p>
             )}
@@ -183,7 +183,7 @@ export function RoutePanel({
                         const changes = candidate.route ? getRouteLegs(candidate.route).length - 1 : null
                         return (
                             <button key={candidate.id} type="button" aria-pressed={candidate.id === profile}
-                                className="flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-left text-xs hover:bg-muted aria-pressed:border-primary aria-pressed:bg-accent/50"
+                                className="flex w-full items-center justify-between gap-2 rounded-md border bg-card px-2.5 py-2 text-left text-xs hover:border-primary/60 aria-pressed:border-primary"
                                 onClick={() => onChangeProfile(candidate.id)}>
                                 <span className="font-medium">{candidate.label}</span>
                                 <span className="shrink-0 text-right text-muted-foreground">
@@ -214,7 +214,7 @@ export function RoutePanel({
                         </div>
                         <ol className="grid gap-2 text-xs">
                             {legs.map((leg, i) => (
-                                <li key={i} className="rounded-md bg-muted/60 px-2.5 py-2">
+                                <li key={i} className="rounded-md border bg-card px-2.5 py-2">
                                     <div className="flex justify-between gap-3 font-semibold">
                                         <span>{MODE_LABEL[leg.mode]}</span>
                                         <span>{routeDistance.format(leg.distanceKm)} км</span>
