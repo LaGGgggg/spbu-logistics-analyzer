@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { searchPlaces, type Place } from "@/api/geocode";
 import type { BBox } from "@/components/map/BBoxDrawer";
+import type { MapRegion } from "@/components/map/MapView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, MapPin, MousePointerSquareDashed, Network, Search, X } from "lucide-react"
@@ -32,6 +33,8 @@ const OPTIMIZATION_PRESETS = [
 type BuildPanelProps = {
     bbox: BBox | null
     regionName?: string
+    regions: MapRegion[]
+    onRemoveRegion: (id: string) => void
     drawMode: boolean
     building: boolean
     error: string | null
@@ -44,7 +47,7 @@ type BuildPanelProps = {
     onCancelBuild: () => void
     onSelectPlace: (p: Place) => void
 }
-export function BuildPanel({ bbox, regionName, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace}: BuildPanelProps) {
+export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace}: BuildPanelProps) {
     const [query, setQuery] = useState('')
     const [places, setPlaces] = useState<Place[]>([])
     const [searching, setSearching] = useState(false)
@@ -126,17 +129,39 @@ export function BuildPanel({ bbox, regionName, drawMode, building, error, optimi
                         {drawMode ? 'Отменить выделение' : 'или выделите область на карте'}
                     </Button>
 
+                    <p className="text-xs text-muted-foreground">
+                        Ctrl + щелчок по региону на карте добавляет его к выбранным.
+                    </p>
+
                     {bbox && (
                         <div className="animate-in fade-in slide-in-from-top-1 duration-200 flex flex-col gap-3 pt-2">
                             <div className="flex items-center gap-2">
                                 <MapPin className="size-4 shrink-0 text-primary" />
                                 <p className="min-w-0 flex-1 truncate font-medium" title={regionName}>
-                                    {regionName ?? 'Выделенная область'}
+                                    {regions.length > 1 ? `Регионов: ${regions.length}` : regionName ?? 'Выделенная область'}
                                 </p>
                                 <Button variant="ghost" size="icon" className="size-7" aria-label="Сбросить область" onClick={onClearBBox}>
                                     <X />
                                 </Button>
                             </div>
+                            {regions.length > 1 && (
+                                <ul className="flex flex-wrap gap-1.5">
+                                    {regions.map((r) => (
+                                        <li key={r.id} className="animate-in fade-in duration-200 inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pr-1 pl-2.5 text-xs">
+                                            {r.name}
+                                            <button
+                                                type="button"
+                                                className="rounded-full p-0.5 hover:bg-background disabled:opacity-50"
+                                                aria-label={`Убрать регион ${r.name}`}
+                                                disabled={building}
+                                                onClick={() => onRemoveRegion(r.id)}
+                                            >
+                                                <X className="size-3" />
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                                 <dt className="text-muted-foreground">Размер</dt>
                                 <dd className="tabular-nums">

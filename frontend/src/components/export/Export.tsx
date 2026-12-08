@@ -58,6 +58,8 @@ export function Export({ graphId }: ExportProps) {
         <>
             <Button
                 className="h-10"
+                disabled={!graphId}
+                title={graphId ? undefined : 'Сначала постройте граф'}
                 onClick={() => {
                     setIsMounted(true);
                     setIsOpen(true);
@@ -69,7 +71,7 @@ export function Export({ graphId }: ExportProps) {
 
             {isMounted && (
                 <div
-                    className={`fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4 duration-200 [animation-fill-mode:forwards] ${
+                    className={`fixed inset-0 z-[2000] flex items-center justify-center bg-black/50 p-4 duration-200 [animation-fill-mode:forwards] ${
                         isOpen ? "animate-in fade-in" : "animate-out fade-out"
                     }`}
                     onAnimationEnd={(event) => {
