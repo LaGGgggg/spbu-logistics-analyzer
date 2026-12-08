@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import type { RouteEndpoint } from '@/lib/routePlanner'
 import type { RegionConnection } from '@/lib/regionConnections'
 import { RegionConnectionsPanel } from './RegionConnectionsPanel'
+import type { StarterScenario } from '@/lib/starterScenarios'
 
 export type RightTab = "statistics" | "metrics" | "node" | "route" | "connections";
 
@@ -20,11 +21,12 @@ const TABS: { value: RightTab; label: string }[] = [
 
 type RightPanelProps = {
     graph: LogisticsGraph | null;
+    starter: { scenario: StarterScenario; version: number } | null
     activeTab: RightTab;
     onTabChange: (tab: RightTab) => void;
     selectedNodeId: string | null;
     onSelectNode: (id: string) => void;
-    planner: Omit<RoutePanelProps, 'graph'>
+    planner: Omit<RoutePanelProps, 'graph' | 'scenario'>
     onBuildGraph: () => void
     onUseNodeForRoute: (endpoint: RouteEndpoint, id: string) => void
     connections: RegionConnection[]
@@ -34,6 +36,7 @@ type RightPanelProps = {
 
 export function RightPanel({
     graph,
+    starter,
     activeTab,
     onTabChange,
     selectedNodeId,
@@ -47,17 +50,17 @@ export function RightPanel({
 }: RightPanelProps) {
     const hasRegions = !!graph?.regions?.length
     const tabs = hasRegions ? [...TABS, { value: 'connections' as const, label: 'Связи' }]
-        : TABS
+        : starter ? TABS.filter(({ value }) => value !== 'metrics') : TABS
     return (
         <div className="p-4">
-            <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : 4} value={activeTab} onChange={onTabChange} />
+            <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : tabs.length} value={activeTab} onChange={onTabChange} />
 
             <div key={activeTab} className="animate-in fade-in duration-200 mt-4">
                 {activeTab === "statistics" && <StatisticsPanel graph={graph} />}
                 {activeTab === "metrics" && <MetricsPanel graph={graph} onSelectNode={onSelectNode} />}
                 {activeTab === 'route' && (
                     graph ? (
-                        <RoutePanel graph={graph} {...planner} />
+                        <RoutePanel key={starter?.version ?? graph.id} graph={graph} scenario={starter?.scenario} {...planner} />
                     ) : (
                         <section className="space-y-3">
                             <h2 className="font-semibold">План перевозки</h2>

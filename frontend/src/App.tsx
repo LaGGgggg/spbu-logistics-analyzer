@@ -19,6 +19,7 @@ import { AuthPage } from './auth/AuthPage';
 import { LogoutDialog } from './auth/LogoutDialog'
 import { compareRoutes, type RouteEndpoint, type RouteProfile } from './lib/routePlanner'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
+import { starterGraph, type StarterScenario } from './lib/starterScenarios'
 
 function isUnauthorized(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 401
@@ -32,6 +33,7 @@ function App() {
   const [bbox, setBBox] = useState<BBox | null>(null)
   const [drawMode, setDrawMode] = useState(false)
   const [graph, setGraph] = useState<LogisticsGraph | null>(null)
+  const [starter, setStarter] = useState<{ scenario: StarterScenario; version: number } | null>(null)
   const [building, setBuilding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -45,7 +47,7 @@ function App() {
   const [presets, setPresets] = useState<RegionPreset[] | null>(null)
   const [chosenIds, setChosenIds] = useState<string[]>([])
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null)
-  const [leftPanel, setLeftPanel] = useState<'build' | 'layers' | null>(() => isCompactWorkspace() ? null : 'build')
+  const [leftPanel, setLeftPanel] = useState<'build' | 'layers' | null>('build')
   const [rightOpen, setRightOpen] = useState(false)
   const [rightTab, setRightTab] = useState<RightTab>('statistics')
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
@@ -187,6 +189,7 @@ function App() {
       const graphId = await buildGraph(selection, optimization, controller.signal, (jobId) => { jobIdRef.current = jobId })
       const result = await getGraph(graphId, controller.signal)
       if (controller.signal.aborted) return
+      setStarter(null)
       setGraph(result)
       if (rightTab === 'route') {
         handleRightOpenChange(true)
@@ -226,12 +229,30 @@ function App() {
     handleCancelBuild()
     resetRoute()
     setGraph(null)
+    setStarter(null)
     setError(null)
     setSelectedNodeId(null)
     setBuiltOptimization(null)
     setSelectedConnectionId(null)
     setRightTab((tab) => tab === 'connections' ? 'statistics' : tab)
   }, [handleCancelBuild, resetRoute])
+
+  function openStarter(scenario: StarterScenario) {
+    setStarter(current => ({ scenario, version: (current?.version ?? 0) + 1 }))
+    setGraph(starterGraph)
+    setError(null)
+    setSelectedNodeId(null)
+    setFocusPoint(null)
+    setVisibleModes(new Set(MODES))
+    setHiddenKinds(new Set())
+    setShowEdges(true)
+    setStartId(scenario.startId)
+    setEndId(scenario.endId)
+    setRouteProfile(scenario.profile)
+    setRoutePicking(null)
+    setRightTab('route')
+    handleRightOpenChange(true)
+  }
 
   const handleDrawn = useCallback((b: BBox) => {
     resetResult()
@@ -379,7 +400,7 @@ function App() {
       canRoute={!building && !drawMode}
       onToolSelect={handleToolSelect}
       onRightOpenChange={handleRightOpenChange}
-      header={<Header graphId={graph?.id} regionName={mapRegion?.name} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
+      header={<Header graphId={graph?.id} regionName={mapRegion?.name} example={!!starter} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
       build={
         <BuildPanel
           bbox={activeBounds}
@@ -402,6 +423,8 @@ function App() {
           onTogglePreset={handleTogglePreset}
           onBuild={handleBuild}
           onCancelBuild={handleCancelBuild}
+          starterId={starter?.scenario.id}
+          onOpenStarter={!activeBounds && (!graph || starter) && !drawMode && !building ? openStarter : undefined}
         />
       }
       layers={graph && (
@@ -419,6 +442,7 @@ function App() {
       right={
         <RightPanel
           graph={graph}
+          starter={starter}
           activeTab={rightTab}
           onTabChange={(tab) => { setRoutePicking(null); setRightTab(tab) }}
           selectedNodeId={selectedNodeId}

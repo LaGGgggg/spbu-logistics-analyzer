@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, MapPin, RotateCcw } from 'lucide-react'
 import type { LogisticsGraph, LogisticsNode } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -8,9 +8,11 @@ import {
     facilityCodes, formatCarrierRequest, getRouteLegs, routeDistance,
     type RouteEndpoint, type RouteOption, type RouteProfile,
 } from '@/lib/routePlanner'
+import type { StarterScenario } from '@/lib/starterScenarios'
 
 export type RoutePanelProps = {
     graph: LogisticsGraph
+    scenario?: StarterScenario
     startId: string | null
     endId: string | null
     options: RouteOption[]
@@ -98,17 +100,23 @@ function EndpointField({ endpoint, label, nodes, node, otherId, picking, onAssig
 }
 
 export function RoutePanel({
-    graph, startId, endId, options, profile, picking, disabled,
+    graph, scenario, startId, endId, options, profile, picking, disabled,
     onAssignEndpoint, onPickEndpoint, onChangeProfile, onSwap, onReset, onShowMap,
 }: RoutePanelProps) {
     const nodes = useMemo(() => new Map(graph.nodes.map((node) => [node.id, node])), [graph])
-    const [cargo, setCargo] = useState('')
+    const [cargo, setCargo] = useState(scenario?.cargo ?? '')
     const [copy, setCopy] = useState<{ text: string; done: boolean } | null>(null)
+    const heading = useRef<HTMLHeadingElement>(null)
+    useEffect(() => {
+        if (scenario) heading.current?.focus()
+    }, [scenario])
     const option = options.find(({ id }) => id === profile)
     const route = option?.route
     const legs = route ? getRouteLegs(route) : []
     const hasGroups = route?.nodeIds.some(id => (nodes.get(id)?.weight ?? 1) > 1)
-    const request = option ? formatCarrierRequest(nodes, option, legs, cargo) : ''
+    const draft = option ? formatCarrierRequest(nodes, option, legs, cargo) : ''
+    const request = scenario && draft ? `Учебный пример с вымышленными терминалами\n\n${draft}` : draft
+    const quoteFirst = scenario?.id === 'quote'
 
     const start = startId ? nodes.get(startId) : undefined
     const end = endId ? nodes.get(endId) : undefined
@@ -124,12 +132,12 @@ export function RoutePanel({
     }
 
     const quote = route && (
-        <details className="space-y-2 rounded-md border px-3 py-2 text-sm">
+        <details open={quoteFirst || undefined} className="space-y-2 rounded-md border px-3 py-2 text-sm">
             <summary className="cursor-pointer font-semibold">Запрос ставки перевозчику</summary>
             <label className="block text-xs text-muted-foreground">Груз и объём
                 <Input value={cargo} onChange={e => setCargo(e.target.value)} placeholder="Например, 2 контейнера с бумагой" className="mt-1" />
             </label>
-            {(copy?.text === request && !copy.done) && (
+            {(quoteFirst || (copy?.text === request && !copy.done)) && (
                 <textarea aria-label="Текст запроса" readOnly value={request} rows={5} className="w-full rounded border bg-card p-2 text-xs" />
             )}
             <Button variant="outline" onClick={() => void copyRequest()}>Скопировать запрос</Button>
@@ -140,7 +148,7 @@ export function RoutePanel({
     return (
         <section className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-                <h2 className="font-semibold">План перевозки</h2>
+                <h2 className="font-semibold" ref={heading} tabIndex={scenario ? -1 : undefined}>{scenario?.title ?? 'План перевозки'}</h2>
                 <div className="flex gap-1">
                     <Button size="icon" variant="ghost" disabled={disabled || !start || !end} onClick={onSwap}
                         aria-label="Проверить обратное направление" title="Проверить обратное направление">
@@ -152,6 +160,14 @@ export function RoutePanel({
                     </Button>
                 </div>
             </div>
+
+            {scenario?.id === 'return' && startId === scenario.startId && endId === scenario.endId && (
+                <p className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground">
+                    В обратном направлении судно не ходит. Груз можно вернуть по железной дороге.
+                </p>
+            )}
+
+            {quoteFirst && quote}
 
             <fieldset className="space-y-3" aria-label="Терминалы маршрута" disabled={disabled}>
                 <EndpointField key={`start:${startId ?? ''}`} endpoint="start" label="Отправление" nodes={graph.nodes}
@@ -214,10 +230,12 @@ export function RoutePanel({
                             </p>
                         )}
                     </div>
-                    {quote}
-                    <p className="text-xs text-muted-foreground">
-                        Это предварительная оценка по графу. Ставку, срок и условия перевозки подтвердит перевозчик.
-                    </p>
+                    {!quoteFirst && quote}
+                    {!scenario && (
+                        <p className="text-xs text-muted-foreground">
+                            Это предварительная оценка по графу. Ставку, срок и условия перевозки подтвердит перевозчик.
+                        </p>
+                    )}
                 </>
             )}
         </section>

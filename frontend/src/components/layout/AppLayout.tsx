@@ -6,7 +6,7 @@ export type WorkspaceTool = 'map' | 'build' | 'layers' | 'statistics' | 'connect
 
 const tools: { id: WorkspaceTool; label: string; icon: LucideIcon }[] = [
     { id: 'map', label: 'Карта сети', icon: Map },
-    { id: 'build', label: 'Построение графа', icon: MapPinned },
+    { id: 'build', label: 'Примеры и территория', icon: MapPinned },
     { id: 'layers', label: 'Слои карты', icon: Layers3 },
     { id: 'statistics', label: 'Статистика', icon: ChartNoAxesColumnIncreasing },
     { id: 'connections', label: 'Связи регионов', icon: Waypoints },
