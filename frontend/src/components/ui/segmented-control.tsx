@@ -43,7 +43,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
                         type="button"
                         title={option.hint}
                         aria-pressed={option.value === value}
-                        className={`relative h-8 truncate rounded-md px-2 text-sm transition-colors duration-200 ${option.value === value
+                        className={`relative h-8 truncate rounded-md transition-colors ${columns >= 4 ? 'px-1 text-[13px]' : 'px-2 text-sm'} duration-200 ${option.value === value
                             ? 'font-medium text-foreground'
                             : 'text-muted-foreground hover:text-foreground'}`}
                         onClick={() => onChange(option.value)}
