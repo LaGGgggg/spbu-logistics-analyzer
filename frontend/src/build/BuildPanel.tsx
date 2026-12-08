@@ -233,7 +233,7 @@ export function BuildPanel({ bbox, regionName, drawMode, building, error, optimi
                 </div>
 
                 <div className="flex gap-2">
-                    <Button className="h-11 flex-1 bg-signal text-signal-foreground hover:bg-signal/85 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100" disabled={!bbox || building} onClick={onBuild}>
+                    <Button className="h-11 flex-1 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100" disabled={!bbox || building} onClick={onBuild}>
                         {building
                             ? <Loader2 data-icon="inline-start" className="animate-spin" />
                             : <Network data-icon="inline-start" />}
