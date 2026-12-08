@@ -3,8 +3,9 @@ import { StatisticsPanel } from "./statistics/StatisticsPanel";
 import { NodePanel } from "./NodePanel";
 import { MetricsPanel } from "./MetricsPanel";
 import type { LogisticsGraph } from "@/api/types";
-import { RoutePanel } from './RoutePanel'
-import type { GraphRoute } from '@/lib/route'
+import { RoutePanel, type RoutePanelProps } from './RoutePanel'
+import { Button } from '@/components/ui/button'
+import type { RouteEndpoint } from '@/lib/routePlanner'
 import type { RegionConnection } from '@/lib/regionConnections'
 import { RegionConnectionsPanel } from './RegionConnectionsPanel'
 
@@ -23,10 +24,9 @@ type RightPanelProps = {
     onTabChange: (tab: RightTab) => void;
     selectedNodeId: string | null;
     onSelectNode: (id: string) => void;
-    startId: string | null
-    endId: string | null
-    route: GraphRoute | null
-    onResetRoute: () => void
+    planner: Omit<RoutePanelProps, 'graph'>
+    onBuildGraph: () => void
+    onUseNodeForRoute: (endpoint: RouteEndpoint, id: string) => void
     connections: RegionConnection[]
     selectedConnectionId: string | null
     onSelectConnection: (id: string | null) => void
@@ -38,16 +38,16 @@ export function RightPanel({
     onTabChange,
     selectedNodeId,
     onSelectNode,
-    startId,
-    endId,
-    route,
-    onResetRoute,
+    planner,
+    onBuildGraph,
+    onUseNodeForRoute,
     connections,
     selectedConnectionId,
     onSelectConnection,
 }: RightPanelProps) {
     const hasRegions = !!graph?.regions?.length
-    const tabs = hasRegions ? [...TABS, { value: 'connections' as const, label: 'Связи' }] : TABS
+    const tabs = hasRegions ? [...TABS, { value: 'connections' as const, label: 'Связи' }]
+        : TABS
     return (
         <div className="p-4">
             <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : 4} value={activeTab} onChange={onTabChange} />
@@ -57,21 +57,19 @@ export function RightPanel({
                 {activeTab === "metrics" && <MetricsPanel graph={graph} onSelectNode={onSelectNode} />}
                 {activeTab === 'route' && (
                     graph ? (
-                        <RoutePanel
-                            graph={graph}
-                            startId={startId}
-                            endId={endId}
-                            route={route}
-                            onReset={onResetRoute}
-                        />
+                        <RoutePanel graph={graph} {...planner} />
                     ) : (
-                        <p className="text-sm text-muted-foreground">
-                            Сначала постройте граф для выбранной территории.
-                        </p>
+                        <section className="space-y-3">
+                            <h2 className="font-semibold">План перевозки</h2>
+                            <p className="text-sm text-muted-foreground">
+                                Постройте граф территории, чтобы найти терминалы и сравнить пути между ними.
+                            </p>
+                            <Button onClick={onBuildGraph}>Выбрать территорию</Button>
+                        </section>
                     )
                 )}
                 {activeTab === "node" && (
-                    <NodePanel graph={graph} nodeId={selectedNodeId} onSelectNode={onSelectNode} />
+                    <NodePanel graph={graph} nodeId={selectedNodeId} onSelectNode={onSelectNode} onUseForRoute={onUseNodeForRoute} />
                 )}
                 {activeTab === 'connections' && hasRegions && (
                     <RegionConnectionsPanel connections={connections} selectedId={selectedConnectionId} onChange={onSelectConnection} />
