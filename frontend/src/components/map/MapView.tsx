@@ -92,7 +92,7 @@ export function MapView({
 
             <BBoxDrawer active={drawMode} onDrawn={onDrawn} onCancel={onDrawCancel} />
 
-            {bbox && !region && (
+            {bbox && !regions.length && (
                 <Rectangle
                     bounds={[[bbox.south, bbox.west], [bbox.north, bbox.east]]}
                     pathOptions={graph
