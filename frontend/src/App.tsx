@@ -19,6 +19,9 @@ import { AuthPage } from './auth/AuthPage';
 import { LogoutDialog } from './auth/LogoutDialog'
 import { compareRoutes, type RouteEndpoint, type RouteProfile } from './lib/routePlanner'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
+import { unionBounds } from './lib/geo'
+import { Route } from 'lucide-react'
+import { Button } from './components/ui/button'
 
 function isUnauthorized(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 401
@@ -41,7 +44,7 @@ function App() {
   const [showEdges, setShowEdges] = useState(true)
   const [optimization, setOptimization] = useState(100)
   const [builtOptimization, setBuiltOptimization] = useState<number | null>(null)
-  const [region, setRegion] = useState<MapRegion | null>(null)
+  const [regions, setRegions] = useState<MapRegion[]>([])
   const [presets, setPresets] = useState<RegionPreset[] | null>(null)
   const [chosenIds, setChosenIds] = useState<string[]>([])
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null)
@@ -63,21 +66,11 @@ function App() {
     () => (presets ?? []).filter(({ id }) => chosenIds.includes(id)),
     [presets, chosenIds],
   )
-  const presetBounds = useMemo(() => {
-    if (!chosenPresets.length) return null
-    return chosenPresets.map(({ bounds }) => bounds).reduce((a, b) => ({
-      west: Math.min(a.west, b.west),
-      east: Math.max(a.east, b.east),
-      south: Math.min(a.south, b.south),
-      north: Math.max(a.north, b.north),
-    }))
-  }, [chosenPresets])
-  const activeBounds = presetBounds ?? bbox
-  const mapRegion = useMemo(() => chosenPresets.length ? {
-    id: JSON.stringify(chosenPresets.map(({ id }) => id)),
-    name: chosenPresets.length === 1 ? chosenPresets[0].name : `Выбрано регионов — ${chosenPresets.length}`,
-    geometry: presetGeometry(chosenPresets),
-  } : region, [chosenPresets, region])
+  const activeBounds = chosenPresets.length ? unionBounds(chosenPresets.map(({ bounds }) => bounds)) : bbox
+  const mapRegions = useMemo(() => chosenPresets.length
+    ? chosenPresets.map((preset) => ({ ...preset, geometry: presetGeometry([preset]) }))
+    : regions, [chosenPresets, regions])
+  const regionName = mapRegions.map(({ name }) => name).join(' + ') || undefined
 
   const resetRoute = useCallback(() => {
     setStartId(null)
@@ -188,14 +181,9 @@ function App() {
       const result = await getGraph(graphId, controller.signal)
       if (controller.signal.aborted) return
       setGraph(result)
-      if (rightTab === 'route') {
-        handleRightOpenChange(true)
-      } else if (result.regions?.length) {
-        setRightTab('connections')
-        handleRightOpenChange(true)
-      } else {
-        setRightTab((tab) => tab === 'connections' ? 'statistics' : tab)
-      }
+      if (result.regions?.length) setRightTab('connections')
+      else if (rightTab !== 'route') setRightTab('statistics')
+      handleRightOpenChange(true)
     }
     catch (e) {
       if (axios.isCancel(e) || (e instanceof DOMException && e.name === 'AbortError')) return
@@ -237,27 +225,39 @@ function App() {
     resetResult()
     setChosenIds([])
     setBBox(b)
-    setRegion(null)
+    setRegions([])
     setDrawMode(false)
     setLeftPanel('build')
   }, [resetResult])
   const cancelDraw = useCallback(() => setDrawMode(false), [])
 
-  const handleSelectPlace = useCallback((p: Place) => {
+  const applyRegions = useCallback((next: MapRegion[]) => {
     resetResult()
     setChosenIds([])
-    setBBox(p.bounds)
-    setRegion({ id: String(p.id), name: p.name.split(',')[0], geometry: p.geometry })
+    setRegions(next)
+    setBBox(next.length ? unionBounds(next.map(({ bounds }) => bounds)) : null)
     setLeftPanel('build')
     if (isCompactWorkspace()) setRightOpen(false)
   }, [resetResult])
 
+  const handleSelectPlace = useCallback((p: Place, additive = false) => {
+    const picked: MapRegion = { id: String(p.id), name: p.name.split(',')[0], geometry: p.geometry, bounds: p.bounds }
+    if (!additive) return applyRegions([picked])
+    const exists = regions.some((r) => r.id === picked.id)
+    applyRegions(exists ? regions.filter((r) => r.id !== picked.id) : [...regions, picked])
+  }, [regions, applyRegions])
+
   const handleTogglePreset = useCallback((id: string) => {
     resetResult()
-    setRegion(null)
+    setRegions([])
     setBBox(null)
     setChosenIds((ids) => ids.includes(id) ? ids.filter((chosen) => chosen !== id) : [...ids, id])
   }, [resetResult])
+
+  function handleRemoveRegion(id: string) {
+    if (chosenIds.includes(id)) handleTogglePreset(id)
+    else applyRegions(regions.filter((r) => r.id !== id))
+  }
 
   const handleSelectNode = useCallback((id: string) => {
     setSelectedNodeId(id)
@@ -379,11 +379,13 @@ function App() {
       canRoute={!building && !drawMode}
       onToolSelect={handleToolSelect}
       onRightOpenChange={handleRightOpenChange}
-      header={<Header graphId={graph?.id} regionName={mapRegion?.name} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
+      header={<Header graphId={graph?.id} regionName={regionName} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
       build={
         <BuildPanel
           bbox={activeBounds}
-          regionName={mapRegion?.name}
+          regionName={regionName}
+          regions={mapRegions}
+          onRemoveRegion={handleRemoveRegion}
           drawMode={drawMode}
           building={building}
           error={error}
@@ -395,7 +397,7 @@ function App() {
             setDrawMode(!drawMode)
             if (!drawMode && isCompactWorkspace()) setLeftPanel(null)
           }}
-          onClearBBox={() => { resetResult(); setBBox(null); setRegion(null); setChosenIds([]) }}
+          onClearBBox={() => applyRegions([])}
           onSelectPlace={handleSelectPlace}
           presets={presets}
           selectedPresetIds={chosenIds}
@@ -448,7 +450,7 @@ function App() {
         building={building}
         onDrawn={handleDrawn}
         onDrawCancel={cancelDraw}
-        region={mapRegion}
+        regions={mapRegions}
         onSelectPlace={handleSelectPlace}
         selectedNodeId={rightTab === 'route' ? endId ?? startId : selectedNodeId}
         onSelectNode={handleMapNodeClick}

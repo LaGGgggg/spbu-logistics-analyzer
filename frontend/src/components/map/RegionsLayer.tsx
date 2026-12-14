@@ -1,26 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { GeoJSON } from 'react-leaflet'
 import type { FeatureCollection, MultiPolygon, Polygon as GeoPolygon } from 'geojson'
-import type { GeoJSON as LeafletGeoJSON, Layer, Polygon, PathOptions } from 'leaflet'
+import type { GeoJSON as LeafletGeoJSON, Layer, LeafletMouseEvent, Polygon, PathOptions } from 'leaflet'
 import type { Place } from '@/api/geocode'
 import { normalizeArea } from '@/lib/geo'
 
 const BASE: PathOptions = { color: '#64748b', weight: 0.8, fillOpacity: 0, opacity: 0.5 }
 const HOVER: PathOptions = { color: '#2563eb', weight: 1.5, fillColor: '#2563eb', fillOpacity: 0.05, opacity: 0.5 }
 
+const NO_LOCKED: number[] = []
+
 type RegionsLayerProps = {
     active: boolean
     hoverFill?: boolean
-    lockedId?: number | null
-    onSelect: (place: Place) => void
+    lockedIds?: number[]
+    onSelect: (place: Place, additive: boolean) => void
 }
 
-export function RegionsLayer({ active, hoverFill = true, lockedId = null, onSelect }: RegionsLayerProps) {
+export function RegionsLayer({ active, hoverFill = true, lockedIds = NO_LOCKED, onSelect }: RegionsLayerProps) {
     const [data, setData] = useState<FeatureCollection | null>(null)
     const layerRef = useRef<LeafletGeoJSON | null>(null)
     const activeRef = useRef(active)
     const onSelectRef = useRef(onSelect)
-    const lockedRef = useRef(lockedId)
+    const lockedRef = useRef(lockedIds)
     const hoverFillRef = useRef(hoverFill)
     const ignoreClicksUntilRef = useRef(0)
 
@@ -28,9 +30,9 @@ export function RegionsLayer({ active, hoverFill = true, lockedId = null, onSele
         if (!activeRef.current && active) ignoreClicksUntilRef.current = Date.now() + 400
         activeRef.current = active
         onSelectRef.current = onSelect
-        lockedRef.current = lockedId
+        lockedRef.current = lockedIds
         hoverFillRef.current = hoverFill
-    }, [active, hoverFill, lockedId, onSelect])
+    }, [active, hoverFill, lockedIds, onSelect])
 
     useEffect(() => {
         const controller = new AbortController()
@@ -56,7 +58,7 @@ export function RegionsLayer({ active, hoverFill = true, lockedId = null, onSele
                 layer.bindTooltip(name, { sticky: true })
 
 
-                const isLocked = () => lockedRef.current !== null && Number(feature.id) === lockedRef.current
+                const isLocked = () => lockedRef.current.includes(Number(feature.id))
 
                 layer.on({
                     tooltipopen: () => {
@@ -66,7 +68,7 @@ export function RegionsLayer({ active, hoverFill = true, lockedId = null, onSele
                         if (activeRef.current && !isLocked()) (layer as Polygon).setStyle(hoverFillRef.current ? HOVER : { ...HOVER, fillOpacity: 0 })
                     },
                     mouseout: () => layerRef.current?.resetStyle(layer),
-                    click: () => {
+                    click: (e: LeafletMouseEvent) => {
                         if (!activeRef.current || isLocked() || Date.now() < ignoreClicksUntilRef.current) return
                         const area = normalizeArea(feature.geometry as GeoPolygon | MultiPolygon)
                         onSelectRef.current({
@@ -74,7 +76,7 @@ export function RegionsLayer({ active, hoverFill = true, lockedId = null, onSele
                             name,
                             bounds: area.bounds,
                             geometry: area.geometry,
-                        })
+                        }, e.originalEvent.ctrlKey || e.originalEvent.metaKey)
                     },
                 })
             }}
