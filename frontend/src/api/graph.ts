@@ -27,7 +27,7 @@ function sleep(ms: number, signal: AbortSignal) {
 
 async function waitForJob(jobId: string, signal: AbortSignal): Promise<Job> {
     for (let i = 0; ; i++) {
-        await sleep(i < 12 ? QUICK_POLL_INTERVAL : POLL_INTERVAL, signal)
+        await sleep(i === 0 ? 100 : i < 12 ? QUICK_POLL_INTERVAL : POLL_INTERVAL, signal)
         const { data: job } = await apiClient.get<Job>(`/jobs/${jobId}`, { signal })
         if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') return job
     }
@@ -41,7 +41,7 @@ export async function getRegionPresets(signal?: AbortSignal) {
 export async function buildGraph(selection: { bounds: Bounds } | { region_ids: string[] }, optimization: number, signal: AbortSignal, onJob?: (jobId: string) => void): Promise<string> {
     for (let attempt = 1; ; attempt++) {
         const startedAt = Date.now()
-        const res = await apiClient.post<{ graph_id?: string; job_id?: string }>(
+        const res = await apiClient.post<{ graph_id?: string; job_id?: string; region?: { source_id?: string } }>(
             '/graphs', { ...selection, optimization }, { signal }
         )
 
@@ -55,7 +55,7 @@ export async function buildGraph(selection: { bounds: Bounds } | { region_ids: s
         if (job.status === 'cancelled') throw new Error('Построение отменено')
 
         const failedFast = Date.now() - startedAt < FAST_FAILURE_WINDOW
-        if (!failedFast || attempt >= MAX_BUILD_ATTEMPTS) throw new Error(job.error ?? 'Не удалось построить граф')
+        if (res.data.region?.source_id !== '@overpass' || !failedFast || attempt >= MAX_BUILD_ATTEMPTS) throw new Error(job.error ?? 'Не удалось построить граф')
 
         await sleep(RETRY_DELAY, signal)
     }

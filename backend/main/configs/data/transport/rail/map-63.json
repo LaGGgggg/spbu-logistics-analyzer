@@ -1,0 +1,14 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "305231455"}], "name": "Оросительный", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 886206)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "309256240"}], "name": "Аскиз", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 887001)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "309258684"}], "name": "Камышта", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 887603)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "883919976"}], "name": "Туим", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 885608)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1422776496"}], "name": "Ербинская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 885805)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1422776499"}], "name": "Сон", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 885701)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1448600816"}], "name": "Черногорские Копи", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 887904)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1449570754"}], "name": "Абаза", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 887500)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1449655579"}], "name": "Балыксу", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 886507)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1449655581"}], "name": "Бискамжа", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 886600)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1449655607"}], "name": "Тея", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 886808)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2524668922"}], "name": "Копьево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 885307)"}
+]

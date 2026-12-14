@@ -10,7 +10,7 @@ import (
 )
 
 // Increase when a routing change requires rebuilding cached graphs.
-const currentGraphBuildVersion = 5
+const currentGraphBuildVersion = 6
 
 func (p *Repository) RequestBuild(ctx context.Context, regionID string) (logistics_service.BuildResult, error) {
 

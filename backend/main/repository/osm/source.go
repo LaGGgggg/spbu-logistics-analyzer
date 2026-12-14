@@ -13,6 +13,7 @@ import (
 )
 
 type Files struct {
+	RailOnly   bool              `json:"-"`
 	Bounds     *logistics.Bounds `json:"bounds,omitempty"`
 	OSM        string            `json:"osm"`
 	URL        string            `json:"url,omitempty"`
@@ -23,6 +24,7 @@ type Files struct {
 }
 
 type Catalog struct {
+	RailRegions    string                  `json:"rail_regions,omitempty"`
 	OverpassURL    string                  `json:"overpass_url,omitempty"`
 	CacheDirectory string                  `json:"cache_directory,omitempty"`
 	Regions        map[string]Files        `json:"regions"`
@@ -59,6 +61,12 @@ func LoadCatalog(path string) (Catalog, error) {
 
 	if c.MaximumObjects < 1 {
 		return c, fmt.Errorf("maximum_objects must be positive")
+	}
+
+	if c.RailRegions != "" {
+		if err := c.addRailRegions(filepath.Dir(path)); err != nil {
+			return c, err
+		}
 	}
 
 	if len(c.Regions) == 0 && c.OverpassURL == "" {
@@ -229,7 +237,10 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 		dataset.Tracks = append(dataset.Tracks, tracks...)
 		dataset.Sources = append(dataset.Sources, filepath.Base(path))
 	}
-	if files.Routes == "" && files.Fairways == "" {
+	if files.RailOnly {
+		dataset.Sources = append(dataset.Sources, "HOT OpenStreetMap, Railways of Russian Federation", "Тарифное руководство № 4, книга 2")
+		dataset.Warnings = append(dataset.Warnings, "Только железные дороги. В выгрузке нет ограничений доступа и направления движения. Для поиска водных путей выделите область вручную.")
+	} else if files.Routes == "" && files.Fairways == "" {
 		dataset.Warnings = append(dataset.Warnings, "No supplemental route dataset; water routing uses available OSM waterways only")
 	}
 
@@ -250,4 +261,28 @@ func readJSON(path string, target any) error {
 	d.DisallowUnknownFields()
 
 	return d.Decode(target)
+}
+
+// Rail extracts contain stations inside the map polygon and tracks in a
+// surrounding buffer. They cannot serve arbitrary subrectangles of its bounds.
+func (c *Catalog) addRailRegions(configDir string) error {
+	manifest := c.RailRegions
+	if !filepath.IsAbs(manifest) {
+		manifest = filepath.Join(configDir, manifest)
+	}
+	var regions map[string]logistics.Bounds
+	if err := readJSON(manifest, &regions); err != nil {
+		return fmt.Errorf("rail regions: %w", err)
+	}
+	if c.Regions == nil {
+		c.Regions = make(map[string]Files)
+	}
+	for id, b := range regions {
+		if _, exists := c.Regions[id]; exists || !strings.HasPrefix(id, "map-") || filepath.Base(id) != id {
+			return fmt.Errorf("invalid or duplicate rail region %q", id)
+		}
+		base := filepath.Join(filepath.Dir(c.RailRegions), id)
+		c.Regions[id] = Files{Bounds: &b, OSM: base + ".osm.pbf", References: base + ".json", RailOnly: true}
+	}
+	return nil
 }

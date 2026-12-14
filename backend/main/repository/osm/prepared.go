@@ -26,7 +26,9 @@ type preparedExtract struct {
 func NewSource(c Catalog) Source {
 	s := Source{Catalog: c, prepared: make(map[string]*preparedExtract)}
 	for _, f := range c.Regions {
-		s.prepared[f.OSM] = &preparedExtract{lock: make(chan struct{}, 1)}
+		if !f.RailOnly {
+			s.prepared[f.OSM] = &preparedExtract{lock: make(chan struct{}, 1)}
+		}
 	}
 	return s
 }
@@ -36,7 +38,8 @@ func (s Source) Prepare(ctx context.Context, download bool) error {
 	seen := map[string]bool{}
 	var failures []error
 	for id, f := range s.Catalog.Regions {
-		if seen[f.OSM] {
+		// Small per-region extracts are decoded on demand and not retained.
+		if f.RailOnly || seen[f.OSM] {
 			continue
 		}
 		seen[f.OSM] = true

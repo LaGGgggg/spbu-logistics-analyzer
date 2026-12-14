@@ -1,0 +1,5 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "961530963"}], "name": "Черкесск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 531003)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1403553078"}], "name": "Абазинка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 531107)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "5798216072"}], "name": "Джегута", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 531200)"}
+]

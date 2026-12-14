@@ -1,0 +1,12 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "1325717891"}], "name": "Грозный", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 540002)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1431401889"}], "name": "Гудермес", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 542600)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1835022626"}], "name": "Аргун", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 541405)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1835028075"}], "name": "Наурская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 539700)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1835028076"}], "name": "Алпатово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 539607)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1835028081"}], "name": "Ищерская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 539503)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1835029065"}], "name": "Червлённая", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 542506)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1835029066"}], "name": "Терек", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 539804)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1839663968"}], "name": "Ханкала", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 541306)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3427470341"}], "name": "Шелковская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 542402)"}
+]

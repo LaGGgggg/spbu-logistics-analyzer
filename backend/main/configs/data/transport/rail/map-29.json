@@ -1,0 +1,15 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "304651842"}], "name": "Черлак", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 835308)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "313000618"}], "name": "Комбинатская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 831504)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "899227531"}], "name": "Московка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 830003)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1226827476"}], "name": "Входная", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 830200)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1444152926"}], "name": "Омск-Северный", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 831400)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3202760913"}], "name": "Кормиловка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 832704)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3885197834"}], "name": "Омск-Пассажирский", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 830709)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3890264813"}], "name": "Называевская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 831608)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4017600955"}], "name": "Жатва", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 834606)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4017600980"}], "name": "Любовка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 834700)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4017602396"}], "name": "Стрела", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 834502)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4070047092"}], "name": "Москаленки", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 832206)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4070047099"}], "name": "Пламя", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 830107)"}
+]

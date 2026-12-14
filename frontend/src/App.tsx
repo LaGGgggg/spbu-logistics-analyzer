@@ -201,7 +201,11 @@ function App() {
       }
       setError(e instanceof Error && !axios.isAxiosError(e) ? e.message : getApiErrorMessage(e))
     } finally {
-      if (abortRef.current === controller) setBuilding(false)
+      if (abortRef.current === controller) {
+        abortRef.current = null
+        jobIdRef.current = null
+        setBuilding(false)
+      }
     }
   }
 

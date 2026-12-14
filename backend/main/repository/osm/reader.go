@@ -78,6 +78,10 @@ func scan(ctx context.Context, path string, kinds objectKinds, keep func(osm.Obj
 			if kinds&relationObjects == 0 {
 				continue
 			}
+		default:
+			// Overpass also emits metadata such as <note>. Typed filters
+			// below accept only the requested OSM primitives.
+			continue
 		}
 
 		if keep != nil && !keep(object) {

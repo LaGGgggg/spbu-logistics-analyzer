@@ -1,0 +1,9 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "359004966"}], "name": "Ханская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 534707)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "359005322"}], "name": "Майкоп", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 534800)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1138833737"}], "name": "Хаджох", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 535108)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1399428744"}], "name": "Дондуковская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 535305)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1399430952"}], "name": "Гиагинская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 535201)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1879018021"}], "name": "Тульская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 534904)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2009117886"}], "name": "Кошехабль", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 535409)"}
+]

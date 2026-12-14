@@ -1,0 +1,22 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "75364418"}], "name": "Комсомольск-Мурманский", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 018606)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "276765074"}], "name": "Белое Море", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 014802)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "276767255"}], "name": "Пинозеро", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 015102)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "276768726"}], "name": "Африканда", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 015608)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "606432976"}], "name": "Мончегорск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 016403)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "614604255"}], "name": "Ваенга", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 019007)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "683205028"}], "name": "Княжая", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 014408)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "944690549"}], "name": "Титан", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 015805)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1031873979"}], "name": "Кола", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 017001)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1039278192"}], "name": "Мурмаши", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 017105)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1041162860"}], "name": "Алакуртти", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 014709)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1097177723"}], "name": "Пяйве", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 017302)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1194364378"}], "name": "Апатиты-2", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 016009)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1245464207"}], "name": "Ковдор", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 015400)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1358244380"}], "name": "Заполярная", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 018108)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1526888125"}], "name": "Луостари", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 017904)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1616846887"}], "name": "Ёна", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 015203)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1652244511"}], "name": "Кандалакша", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 014906)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2847857804"}], "name": "Никель-Мурманский", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 018201)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4017600975"}], "name": "Лапландия", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 016600)"}
+]

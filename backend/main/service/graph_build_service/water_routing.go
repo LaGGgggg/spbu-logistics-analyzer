@@ -10,10 +10,11 @@ import (
 )
 
 func connectWater(ctx context.Context, g *logistics.LogisticsGraph, n network, mode logistics.TransportMode, snaps map[int][]string) error {
-	anchors := make(map[string][]int)
+	anchors := make(map[int][]int)
 	for i := range g.Nodes {
 		for _, point := range snaps[i] {
-			anchors[point] = append(anchors[point], i)
+			id := n.ids[point]
+			anchors[id] = append(anchors[id], i)
 		}
 	}
 	connected := make([]bool, len(g.Nodes))
@@ -25,14 +26,15 @@ func connectWater(ctx context.Context, g *logistics.LogisticsGraph, n network, m
 			continue
 		}
 
-		distances := make(map[string]float64)
-		previous := make(map[string]string)
-		sources := make(map[string]string)
+		distances := make(map[int]float64)
+		previous := make(map[int]int)
+		sources := make(map[int]string)
 		emitted := make(map[int]bool)
-		pending := &queue{}
+		pending := &queue{points: n.points}
 		for _, point := range snaps[i] {
-			distances[point] = 0
-			*pending = append(*pending, entry{point, 0})
+			id := n.ids[point]
+			distances[id] = 0
+			pending.items = append(pending.items, entry{id, 0})
 		}
 		heap.Init(pending)
 
@@ -44,11 +46,11 @@ func connectWater(ctx context.Context, g *logistics.LogisticsGraph, n network, m
 			if distances[current.id] != current.distance {
 				continue
 			}
-			if destinations := anchors[current.id]; len(destinations) > 0 && previous[current.id] != "" {
+			if destinations := anchors[current.id]; len(destinations) > 0 && previous[current.id] != 0 {
 				path := []logistics.Coordinates{}
 				var routeSources []string
-				for at := current.id; at != ""; at = previous[at] {
-					path = append(path, n.points[at])
+				for at := current.id; at != 0; at = previous[at] {
+					path = append(path, n.points[at].Coordinates)
 					if source := sources[at]; source != "" {
 						routeSources = append(routeSources, source)
 					}
@@ -73,6 +75,9 @@ func connectWater(ctx context.Context, g *logistics.LogisticsGraph, n network, m
 			}
 
 			for _, arc := range n.arcs[current.id] {
+				if arc.blocked {
+					continue
+				}
 				distance := current.distance + arc.distance
 				if known, ok := distances[arc.to]; !ok || distance < known {
 					distances[arc.to] = distance

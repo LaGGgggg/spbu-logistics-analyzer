@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
+	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/logistics_service"
 )
 
 func bufferedBounds(b logistics.Bounds, snapKM float64) logistics.Bounds {
@@ -107,13 +108,13 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 	resp, err := http.DefaultClient.Do(req)
 
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", logistics_service.ErrOverpassUnavailable, err)
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("overpass HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("%w: HTTP %d", logistics_service.ErrOverpassUnavailable, resp.StatusCode)
 	}
 
 	if err := os.MkdirAll(s.Catalog.CacheDirectory, 0755); err != nil {
@@ -192,7 +193,7 @@ func validateOverpass(ctx context.Context, path string) error {
 			}
 
 			if e.Name.Local == "remark" || e.Name.Local == "error" {
-				return fmt.Errorf("overpass returned an incomplete result or runtime error")
+				return fmt.Errorf("%w: incomplete response or runtime error", logistics_service.ErrOverpassUnavailable)
 			}
 		}
 	}
