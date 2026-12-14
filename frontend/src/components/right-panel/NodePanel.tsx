@@ -3,11 +3,14 @@ import type { LogisticsEdge, LogisticsGraph, LogisticsNode } from '@/api/types'
 import { MODE_COLOR, MODE_LABEL } from '@/lib/modes'
 import { kindLabel, UNKNOWN_KIND } from '@/lib/kinds'
 import { formatMetric, METRICS, metricDisplayValue, rankMetrics, type MetricKey, type NodeMetric } from '@/lib/metrics'
+import { Button } from '@/components/ui/button'
+import type { RouteEndpoint } from '@/lib/routePlanner'
 
 type NodePanelProps = {
     graph: LogisticsGraph | null
     nodeId: string | null
     onSelectNode: (id: string) => void
+    onUseForRoute: (endpoint: RouteEndpoint, id: string) => void
 }
 
 type Neighbor = { edge: LogisticsEdge; other: LogisticsNode }
@@ -61,7 +64,7 @@ function MetricRow({ metricKey, label, hint, metric, total }: MetricRowProps) {
     )
 }
 
-export function NodePanel({ graph, nodeId, onSelectNode }: NodePanelProps) {
+export function NodePanel({ graph, nodeId, onSelectNode, onUseForRoute }: NodePanelProps) {
     const nodesById = useMemo(
         () => new Map((graph?.nodes ?? []).map((n) => [n.id, n])),
         [graph],
@@ -108,6 +111,11 @@ export function NodePanel({ graph, nodeId, onSelectNode }: NodePanelProps) {
                         {MODE_LABEL[m] ?? m}
                     </span>
                 ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => onUseForRoute('start', node.id)}>Отправление отсюда</Button>
+                <Button variant="outline" onClick={() => onUseForRoute('end', node.id)}>Назначение сюда</Button>
             </div>
 
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t pt-4 text-sm">
