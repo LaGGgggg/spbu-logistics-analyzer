@@ -81,7 +81,7 @@ function GraphNode({ node, selected, faded, onSelect }: GraphNodeProps) {
             pathOptions={{
                 color: '#fff',
                 weight: 1.5,
-                fillColor: MODE_COLOR[node.modes[0]] ?? '#94a3b8',
+                fillColor: MODE_COLOR[node.modes[0]] ?? 'var(--map-unclassified)',
                 fillOpacity: selected || !faded ? OPAQUE : FADED,
                 className: 'graph-node',
             }}

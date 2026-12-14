@@ -96,8 +96,8 @@ export function MapView({
                 <Rectangle
                     bounds={[[bbox.south, bbox.west], [bbox.north, bbox.east]]}
                     pathOptions={graph
-                        ? { color: '#94a3b8', weight: 1, dashArray: '4 6', opacity: 0.7, fill: false }
-                        : { color: '#2563eb', weight: 1.5, dashArray: '6 6', fillOpacity: 0.05 }}
+                        ? { color: 'var(--map-unclassified)', weight: 1, dashArray: '4 6', opacity: 0.7, fill: false }
+                        : { color: 'var(--map-boundary)', weight: 1.5, dashArray: '6 6', fillOpacity: 0.05 }}
                     interactive={false}
                 />
             )}
@@ -114,7 +114,7 @@ export function MapView({
                             point.longitude,
                         ])}
                         pathOptions={{
-                            color: '#7c3aed',
+                            color: 'var(--map-route)',
                             weight: 6,
                             opacity: 0.95,
                         }}
@@ -131,8 +131,8 @@ export function MapView({
                     data={r.geometry}
                     interactive={false}
                     style={graph
-                        ? { color: '#475569', weight: 1.5, opacity: 0.8, dashArray: '2 4', fillOpacity: 0 }
-                        : { color: '#2563eb', weight: 2, fillOpacity: 0.08 }}
+                        ? { color: 'var(--map-unclassified)', weight: 1.5, opacity: 0.8, dashArray: '2 4', fillOpacity: 0 }
+                        : { color: 'var(--map-boundary)', weight: 2, fillOpacity: 0.08 }}
                 />
             ))}
             {regions.length > 0 && <FitToRegion geometry={regionsArea} />}

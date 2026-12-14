@@ -54,77 +54,70 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.975 0.004 240);
-  --foreground: oklch(0.24 0.025 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.025 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.025 255);
-  --primary: oklch(0.47 0.16 260);
-  --primary-foreground: oklch(0.985 0.003 240);
-  --secondary: oklch(0.945 0.008 245);
-  --secondary-foreground: oklch(0.24 0.025 255);
-  --muted: oklch(0.955 0.006 245);
-  --muted-foreground: oklch(0.5 0.02 255);
-  --accent: oklch(0.94 0.025 255);
-  --accent-foreground: oklch(0.3 0.08 260);
-  --destructive: oklch(0.56 0.2 27);
-  --border: oklch(0.905 0.01 250);
-  --input: oklch(0.89 0.012 250);
-  --ring: oklch(0.47 0.16 260);
-  --signal: oklch(0.78 0.16 70);
-  --signal-foreground: oklch(0.24 0.025 255);
-  --chart-1: oklch(0.47 0.16 260);
-  --chart-2: oklch(0.62 0.12 250);
-  --chart-3: oklch(0.75 0.08 245);
-  --chart-4: oklch(0.85 0.04 245);
-  --chart-5: oklch(0.78 0.16 70);
+  accent-color: var(--primary);
+  --background: #f8f6f2;
+  --foreground: #29251f;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #76521b;
+  --primary-foreground: #fffaf0;
+  --secondary: #f3eee5;
+  --secondary-foreground: var(--foreground);
+  --muted: #f3f0ea;
+  --muted-foreground: #645d53;
+  --accent: #f5ead2;
+  --accent-foreground: #59401a;
+  --destructive: #b82f2b;
+  --border: #e5dfd4;
+  --input: #d9d0c0;
+  --ring: var(--primary);
+  --signal: #f3cd72;
+  --signal-foreground: #2e2412;
+  --chart-1: #8c5829;
+  --chart-2: #aa523a;
+  --chart-3: #616a3d;
+  --chart-4: #77675c;
+  --chart-5: #b3822c;
   --radius: 0.5rem;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.24 0.025 255);
-  --sidebar-primary: oklch(0.47 0.16 260);
-  --sidebar-primary-foreground: oklch(0.985 0.003 240);
-  --sidebar-accent: oklch(0.94 0.025 255);
-  --sidebar-accent-foreground: oklch(0.3 0.08 260);
-  --sidebar-border: oklch(0.905 0.01 250);
-  --sidebar-ring: oklch(0.47 0.16 260);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --map-boundary: #946019;
+  --map-route: #943d27;
+  --map-unclassified: #837c71;
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.18 0.012 255);
-  --foreground: oklch(0.93 0.008 245);
-  --card: oklch(0.215 0.014 255);
-  --card-foreground: oklch(0.93 0.008 245);
-  --popover: oklch(0.235 0.015 255);
-  --popover-foreground: oklch(0.93 0.008 245);
-  --primary: oklch(0.68 0.14 258);
-  --primary-foreground: oklch(0.16 0.02 255);
-  --secondary: oklch(0.27 0.016 255);
-  --secondary-foreground: oklch(0.93 0.008 245);
-  --muted: oklch(0.255 0.014 255);
-  --muted-foreground: oklch(0.68 0.018 250);
-  --accent: oklch(0.29 0.04 258);
-  --accent-foreground: oklch(0.88 0.05 255);
-  --destructive: oklch(0.65 0.19 25);
-  --border: oklch(0.3 0.016 255);
-  --input: oklch(0.33 0.018 255);
-  --ring: oklch(0.68 0.14 258);
-  --signal: oklch(0.8 0.15 70);
-  --signal-foreground: oklch(0.18 0.012 255);
-  --chart-1: oklch(0.68 0.14 258);
-  --chart-2: oklch(0.58 0.11 252);
-  --chart-3: oklch(0.48 0.08 250);
-  --chart-4: oklch(0.38 0.05 250);
-  --chart-5: oklch(0.8 0.15 70);
-  --sidebar: oklch(0.215 0.014 255);
-  --sidebar-foreground: oklch(0.93 0.008 245);
-  --sidebar-primary: oklch(0.68 0.14 258);
-  --sidebar-primary-foreground: oklch(0.16 0.02 255);
-  --sidebar-accent: oklch(0.29 0.04 258);
-  --sidebar-accent-foreground: oklch(0.88 0.05 255);
-  --sidebar-border: oklch(0.3 0.016 255);
-  --sidebar-ring: oklch(0.68 0.14 258);
+  --background: #1c1a17;
+  --foreground: #f2ece3;
+  --card: #24211d;
+  --popover: #2b2722;
+  --primary: #edc77d;
+  --primary-foreground: #261c0e;
+  --secondary: #332e26;
+  --muted: #2f2a23;
+  --muted-foreground: #bfb4a3;
+  --accent: #42341f;
+  --accent-foreground: #f4dcae;
+  --destructive: #f08075;
+  --border: #443d32;
+  --input: #514638;
+  --chart-1: #dfa86f;
+  --chart-2: #dd8b73;
+  --chart-3: #aab682;
+  --chart-4: #b7a091;
+  --chart-5: #ecc16c;
+  --map-boundary: #deb370;
+  --map-route: #f3a77a;
+  --map-unclassified: #b1a99b;
 }
 
 @layer base {
@@ -156,7 +149,7 @@
 }
 
 .dark .leaflet-tile-pane {
-  filter: grayscale(1) invert(1) brightness(0.82) contrast(0.88) hue-rotate(180deg);
+  filter: grayscale(1) invert(1) brightness(0.82) contrast(0.88);
 }
 
 .dark .leaflet-control-attribution {
@@ -164,7 +157,20 @@
   color: var(--muted-foreground);
 }
 
-.dark .leaflet-control-attribution a {
+.leaflet-container a {
+  color: var(--primary);
+}
+
+.leaflet-attribution-flag {
+  filter: grayscale(1);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.leaflet-container .leaflet-control-attribution a {
   color: var(--primary);
 }
 
