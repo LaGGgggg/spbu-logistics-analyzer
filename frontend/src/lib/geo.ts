@@ -52,3 +52,12 @@ export function normalizeArea(geometry: Area): { geometry: Area; bounds: Bounds 
         bounds: { west, south, east: Math.min(east, 180), north },
     }
 }
+
+export function unionBounds(list: Bounds[]): Bounds {
+    return {
+        west: Math.min(...list.map((b) => b.west)),
+        south: Math.min(...list.map((b) => b.south)),
+        east: Math.max(...list.map((b) => b.east)),
+        north: Math.max(...list.map((b) => b.north)),
+    }
+}
