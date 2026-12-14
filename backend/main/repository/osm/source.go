@@ -18,6 +18,7 @@ type Files struct {
 	URL        string            `json:"url,omitempty"`
 	SHA256     string            `json:"sha256,omitempty"`
 	References string            `json:"references,omitempty"`
+	Fairways   string            `json:"fairways,omitempty"`
 	Routes     string            `json:"routes,omitempty"`
 }
 
@@ -29,7 +30,10 @@ type Catalog struct {
 	MaximumObjects int                     `json:"maximum_objects"`
 }
 
-type Source struct{ Catalog Catalog }
+type Source struct {
+	Catalog  Catalog
+	prepared map[string]*preparedExtract
+}
 
 func LoadCatalog(path string) (Catalog, error) {
 
@@ -92,7 +96,7 @@ func LoadCatalog(path string) (Catalog, error) {
 			return c, fmt.Errorf("region %s has no OSM file", id)
 		}
 
-		for _, file := range []*string{&files.OSM, &files.References, &files.Routes} {
+		for _, file := range []*string{&files.OSM, &files.References, &files.Routes, &files.Fairways} {
 			if *file != "" && !filepath.IsAbs(*file) {
 				*file = filepath.Join(filepath.Dir(path), *file)
 			}
@@ -145,7 +149,7 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 		return logistics.Dataset{}, err
 	}
 
-	dataset, err := readOSM(ctx, files.OSM, s.Catalog.MaximumObjects)
+	dataset, err := s.loadExtract(ctx, files.OSM)
 
 	if err != nil {
 		return dataset, fmt.Errorf("OSM: %w", err)
@@ -205,22 +209,27 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 		dataset.Warnings = append(dataset.Warnings, "No reference registry: untagged freight facilities cannot be confirmed")
 	}
 
-	if files.Routes != "" {
+	for _, path := range []string{files.Routes, files.Fairways} {
+		if path == "" {
+			continue
+		}
 		var tracks []logistics.Track
 
-		if err := readJSON(files.Routes, &tracks); err != nil {
+		if err := readJSON(path, &tracks); err != nil {
 			return dataset, err
 		}
 
-		for _, track := range tracks {
+		for i, track := range tracks {
+			tracks[i].PreferredFairway = path == files.Fairways
 			if !track.Mode.Valid() || strings.TrimSpace(track.ID) == "" {
 				return dataset, fmt.Errorf("invalid route dataset track")
 			}
 		}
 
 		dataset.Tracks = append(dataset.Tracks, tracks...)
-		dataset.Sources = append(dataset.Sources, filepath.Base(files.Routes))
-	} else {
+		dataset.Sources = append(dataset.Sources, filepath.Base(path))
+	}
+	if files.Routes == "" && files.Fairways == "" {
 		dataset.Warnings = append(dataset.Warnings, "No supplemental route dataset; water routing uses available OSM waterways only")
 	}
 

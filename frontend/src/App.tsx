@@ -59,6 +59,7 @@ function App() {
 
   const [startId, setStartId] = useState<string | null>(null)
   const [endId, setEndId] = useState<string | null>(null)
+  const [routeFitKey, setRouteFitKey] = useState(0)
   const [routeProfile, setRouteProfile] = useState<RouteProfile>('network')
   const [routePicking, setRoutePicking] = useState<RouteEndpoint | null>(null)
 
@@ -88,8 +89,14 @@ function App() {
   const routeEdges = useMemo(() => {
     if (!graph || !route) return []
 
-    const ids = new Set(route.segments.map((segment) => segment.edgeId))
-    return graph.edges.filter((edge) => ids.has(edge.id))
+    const byId = new Map(graph.edges.map(edge => [edge.id, edge]))
+    return route.segments.flatMap(segment => {
+      const edge = byId.get(segment.edgeId)
+      if (!edge) return []
+      return edge.from_node_id === segment.fromNodeId
+        ? [edge]
+        : [{ ...edge, geometry: edge.geometry.toReversed() }]
+    })
   }, [graph, route])
 
   useEffect(() => {
@@ -331,6 +338,7 @@ function App() {
   }
 
   function showRouteOnMap() {
+    setRouteFitKey(value => value + 1)
     setRoutePicking(null)
     setLeftPanel(null)
     setRightOpen(false)
@@ -465,6 +473,7 @@ function App() {
         graph={graph}
         nodes={displayNodes}
         edges={displayEdges}
+        routeFitKey={routeFitKey}
         routeEdges={rightTab === 'route' ? routeEdges : []}
         routePicking={routePicking}
         onCancelRoutePicking={() => { setRoutePicking(null); handleRightOpenChange(true) }}

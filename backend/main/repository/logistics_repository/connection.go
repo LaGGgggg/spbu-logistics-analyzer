@@ -7,12 +7,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type Repository struct{ pool *pgxpool.Pool }
+type Repository struct {
+	pool      *pgxpool.Pool
+	jobsReady chan struct{}
+}
 
 var _ logistics_service.Repository = (*Repository)(nil)
 
 func New(pool *pgxpool.Pool) *Repository {
-	return &Repository{pool: pool}
+	return &Repository{pool: pool, jobsReady: make(chan struct{}, 8)}
+}
+
+// JobsReady hints that a worker should try claiming a committed job.
+// The queue in PostgreSQL remains authoritative.
+func (p *Repository) JobsReady() <-chan struct{} {
+	return p.jobsReady
 }
 
 func Open(ctx context.Context, databaseURL string) (*Repository, error) {

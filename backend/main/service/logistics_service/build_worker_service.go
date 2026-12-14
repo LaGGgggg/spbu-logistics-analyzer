@@ -16,6 +16,7 @@ type WorkerService struct {
 	Repository   Repository
 	Builder      graph_build_service.Builder
 	Workers      int
+	JobsReady    <-chan struct{}
 	PollInterval time.Duration
 	BuildTimeout time.Duration
 
@@ -100,6 +101,7 @@ func (m *WorkerService) Run(ctx context.Context) error {
 				select {
 				case <-ctx.Done():
 					return
+				case <-m.JobsReady:
 				case <-ticker.C:
 				}
 			}

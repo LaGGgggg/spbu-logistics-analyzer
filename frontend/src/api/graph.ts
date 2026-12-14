@@ -3,6 +3,7 @@ import type { Bounds, GraphMetrics, Job, LogisticsGraph, RegionPreset, Transport
 
 
 const POLL_INTERVAL = 2000
+const QUICK_POLL_INTERVAL = 250
 const METRICS_TIMEOUT = 60000
 const GRAPH_TIMEOUT = 120000
 const MAX_BUILD_ATTEMPTS = 3
@@ -11,17 +12,22 @@ const RETRY_DELAY = 3000
 
 function sleep(ms: number, signal: AbortSignal) {
     return new Promise<void>((resolve, reject) => {
-        const t = setTimeout(resolve, ms)
-        signal.addEventListener('abort', () => {
+        signal.throwIfAborted()
+        const t = setTimeout(() => {
+            signal.removeEventListener('abort', cancel)
+            resolve()
+        }, ms)
+        function cancel() {
             clearTimeout(t)
             reject(new DOMException('Aborted', 'AbortError'))
-        })
+        }
+        signal.addEventListener('abort', cancel, { once: true })
     })
 }
 
 async function waitForJob(jobId: string, signal: AbortSignal): Promise<Job> {
-    while (true) {
-        await sleep(POLL_INTERVAL, signal)
+    for (let i = 0; ; i++) {
+        await sleep(i < 12 ? QUICK_POLL_INTERVAL : POLL_INTERVAL, signal)
         const { data: job } = await apiClient.get<Job>(`/jobs/${jobId}`, { signal })
         if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') return job
     }

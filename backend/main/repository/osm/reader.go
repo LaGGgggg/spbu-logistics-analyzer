@@ -5,16 +5,26 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 	"github.com/paulmach/osm"
+	"github.com/paulmach/osm/osmpbf"
 	"github.com/paulmach/osm/osmxml"
 )
 
-func scan(ctx context.Context, path string, visit func(osm.Object) error) error {
+type objectKinds uint8
+
+const (
+	nodeObjects objectKinds = 1 << iota
+	wayObjects
+	relationObjects
+)
+
+func scan(ctx context.Context, path string, kinds objectKinds, keep func(osm.Object) bool, visit func(osm.Object) error) error {
 
 	f, err := os.Open(path)
 
@@ -27,13 +37,23 @@ func scan(ctx context.Context, path string, visit func(osm.Object) error) error 
 	var scanner osm.Scanner
 
 	if strings.HasSuffix(path, ".pbf") {
-		scanner, err = NewPBFScanner(ctx, f, 2)
+		pbf := osmpbf.New(ctx, f, min(6, runtime.GOMAXPROCS(0)))
+		pbf.SkipNodes = kinds&nodeObjects == 0
+		pbf.SkipWays = kinds&wayObjects == 0
+		pbf.SkipRelations = kinds&relationObjects == 0
+
+		// PBF filters run on decoder goroutines. Their captured state must be
+		// immutable during this pass; rejected objects reuse decoder memory.
+		if filter := keep; filter != nil {
+			pbf.FilterNode = func(node *osm.Node) bool { return filter(node) }
+			pbf.FilterWay = func(way *osm.Way) bool { return filter(way) }
+			pbf.FilterRelation = func(relation *osm.Relation) bool { return filter(relation) }
+		}
+
+		scanner = pbf
+		keep = nil // Already applied by the parallel PBF decoder.
 	} else {
 		scanner = osmxml.New(ctx, f)
-	}
-
-	if err != nil {
-		return err
 	}
 
 	defer scanner.Close()
@@ -43,7 +63,28 @@ func scan(ctx context.Context, path string, visit func(osm.Object) error) error 
 			return err
 		}
 
-		if err := visit(scanner.Object()); err != nil {
+		object := scanner.Object()
+
+		switch object.(type) {
+		case *osm.Node:
+			if kinds&nodeObjects == 0 {
+				continue
+			}
+		case *osm.Way:
+			if kinds&wayObjects == 0 {
+				continue
+			}
+		case *osm.Relation:
+			if kinds&relationObjects == 0 {
+				continue
+			}
+		}
+
+		if keep != nil && !keep(object) {
+			continue
+		}
+
+		if err := visit(object); err != nil {
 			return err
 		}
 	}
@@ -131,7 +172,20 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 
 		return nil
 	}
-	err := scan(ctx, path, func(obj osm.Object) error {
+	err := scan(ctx, path, wayObjects|relationObjects, func(obj osm.Object) bool {
+		switch o := obj.(type) {
+		case *osm.Way:
+			for _, tag := range o.Tags {
+				switch tag.Key {
+				case "railway", "industrial", "port", "cargo", "harbour", "waterway", "seamark:type":
+					return true
+				}
+			}
+		case *osm.Relation:
+			return o.Tags.Find("type") == "multipolygon" || o.Tags.Find("type") == "site"
+		}
+		return false
+	}, func(obj osm.Object) error {
 		switch o := obj.(type) {
 		case *osm.Way:
 			t := tagsMap(o.Tags)
@@ -168,7 +222,7 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 	}
 
 	if len(wantedWays) > 0 {
-		if err := scan(ctx, path, func(obj osm.Object) error {
+		if err := scan(ctx, path, wayObjects, func(obj osm.Object) bool { return wantedWays[obj.(*osm.Way).ID] }, func(obj osm.Object) error {
 			if way, ok := obj.(*osm.Way); ok && wantedWays[way.ID] && ways[way.ID] == nil {
 				if err := check(); err != nil {
 					return err
@@ -193,7 +247,19 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 		return result, fmt.Errorf("OSM node selection exceeds maximum_objects=%d", limit)
 	}
 
-	err = scan(ctx, path, func(obj osm.Object) error {
+	err = scan(ctx, path, nodeObjects, func(obj osm.Object) bool {
+		n := obj.(*osm.Node)
+		if wantedNodes[n.ID] {
+			return true
+		}
+		for _, tag := range n.Tags {
+			switch tag.Key {
+			case "railway", "industrial", "port", "cargo", "harbour":
+				return true
+			}
+		}
+		return false
+	}, func(obj osm.Object) error {
 		node, ok := obj.(*osm.Node)
 
 		if !ok {

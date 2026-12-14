@@ -148,21 +148,13 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 
 		anchors := map[string][]int{}
 		snaps := map[int]string{}
-		spatialPoints := make([]spatialPoint, 0, len(n.points))
-
+		index := newSnapIndex(g.Nodes, mode, policy.MaximumSnapKM)
 		for id, c := range n.points {
-			spatialPoints = append(spatialPoints, spatialPoint{id: id, xyz: xyz(c)})
+			index.consider(id, c)
 		}
-
-		index := newSpatialIndex(spatialPoints, 0)
-
-		for i, node := range g.Nodes {
-			if !slices.Contains(node.Modes, mode) {
-				continue
-			}
-
-			best := index.nearest(node.Coordinates, policy.MaximumSnapKM)
-
+		for _, a := range index.attachments {
+			i, best := a.node, a.point
+			node := g.Nodes[i]
 			if best == "" {
 				g.Coverage.UnroutedNodeModes = append(g.Coverage.UnroutedNodeModes, node.ID+":"+string(mode))
 				continue
