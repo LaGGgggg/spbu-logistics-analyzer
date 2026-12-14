@@ -20,8 +20,6 @@ import { LogoutDialog } from './auth/LogoutDialog'
 import { findShortestRoute } from './lib/route'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
 import { unionBounds } from './lib/geo'
-import { Route } from 'lucide-react'
-import { Button } from './components/ui/button'
 
 function isUnauthorized(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 401
