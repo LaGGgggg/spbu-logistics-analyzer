@@ -18,7 +18,7 @@ function initials(email: string) {
 export function UserMenu({ user, onLogin, onLogout }: UserMenuProps) {
     if (!user) {
         return (
-            <Button className="workspace-header-action h-8" variant="outline" onClick={onLogin}>
+            <Button className="workspace-header-action workspace-account-action h-8" variant="outline" onClick={onLogin}>
                 <User />
                 Войти
             </Button>
@@ -36,7 +36,7 @@ export function UserMenu({ user, onLogin, onLogout }: UserMenuProps) {
             <span className="hidden max-w-40 truncate text-xs lg:inline" title={user.email}>
                 {user.email}
             </span>
-            <Button variant="outline" size="icon" className="workspace-header-action size-8" aria-label="Выйти" title="Выйти" onClick={onLogout}>
+            <Button variant="outline" size="icon" className="workspace-header-action workspace-account-action size-8" aria-label="Выйти" title="Выйти" onClick={onLogout}>
                 <LogOut />
             </Button>
         </div>

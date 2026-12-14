@@ -61,7 +61,7 @@
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: #76521b;
+  --primary: #755b07;
   --primary-foreground: #fff;
   --secondary: var(--card);
   --secondary-foreground: var(--foreground);
@@ -73,8 +73,8 @@
   --border: #e0e0e0;
   --input: #d4d4d4;
   --ring: var(--primary);
-  --signal: #f3cd72;
-  --signal-foreground: #2e2412;
+  --signal: #ffdc55;
+  --signal-foreground: #251f0c;
   --chart-1: #8c5829;
   --chart-2: #aa523a;
   --chart-3: #616a3d;
@@ -89,7 +89,8 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --map-boundary: #946019;
+  --map-boundary: #907000;
+  --map-marker: #dca900;
   --map-route: #943d27;
   --map-unclassified: #837c71;
 }
@@ -100,7 +101,7 @@
   --foreground: #f2ece3;
   --card: #24211d;
   --popover: #2b2722;
-  --primary: #edc77d;
+  --primary: var(--signal);
   --primary-foreground: #261c0e;
   --secondary: #332e26;
   --muted: #2f2a23;
@@ -115,7 +116,8 @@
   --chart-3: #aab682;
   --chart-4: #b7a091;
   --chart-5: #ecc16c;
-  --map-boundary: #deb370;
+  --map-boundary: #f0cb45;
+  --map-marker: var(--signal);
   --map-route: #f3a77a;
   --map-unclassified: #b1a99b;
 }
@@ -216,7 +218,7 @@
 }
 
 .graph-node-active {
-  stroke: #F5A524;
+  stroke: var(--map-marker);
   stroke-width: 3px;
 }
 

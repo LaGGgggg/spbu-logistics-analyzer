@@ -46,12 +46,14 @@ export function AppLayout({
                             type="button"
                             key={id}
                             className={id === 'statistics' ? 'workspace-rail-button workspace-rail-divider' : 'workspace-rail-button'}
+                            data-tool={id}
                             title={label}
                             aria-label={label}
                             aria-pressed={id === 'build' || id === 'layers' ? leftPanel === id : activeTool === id}
                             disabled={disabled}
                             onClick={() => onToolSelect(id)}
                         >
+                            <span className="workspace-rail-glow" aria-hidden="true" />
                             <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                         </button>
                     )
