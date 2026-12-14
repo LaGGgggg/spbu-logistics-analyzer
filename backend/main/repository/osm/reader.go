@@ -87,12 +87,26 @@ func trackMode(t map[string]string) (logistics.TransportMode, bool) {
 		return logistics.TransportRail, true
 	}
 
-	if t["waterway"] == "river" || t["waterway"] == "canal" {
-		if t["boat"] == "yes" || t["ship"] == "yes" || t["motorboat"] == "yes" {
-			return logistics.TransportRiver, true
-		}
+	if t["area"] == "yes" || t["ship"] == "no" || t["ship"] == "private" {
+		return "", false
 	}
 
+	waterway := t["waterway"]
+	fairway := waterway == "fairway" || t["seamark:type"] == "recommended_track"
+	inlandClass := slices.Contains([]string{"I", "II", "III", "IV", "VA", "VB", "VIA", "VIB", "VIC", "VII"}, strings.ToUpper(t["CEMT"]))
+	if fairway && inlandClass {
+		return logistics.TransportRiver, true
+	}
+	if waterway == "river" || waterway == "canal" {
+		if inlandClass || fairway || slices.Contains([]string{"yes", "designated", "permissive"}, t["ship"]) ||
+			t["boat"] == "yes" || t["motorboat"] == "yes" {
+			return logistics.TransportRiver, true
+		}
+		return "", false
+	}
+	if fairway {
+		return logistics.TransportSea, true
+	}
 	return "", false
 }
 
@@ -249,6 +263,10 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 
 			if mode == logistics.TransportRail && t["oneway:railway"] != "" {
 				oneway = t["oneway:railway"]
+			}
+
+			if (mode == logistics.TransportRiver || mode == logistics.TransportSea) && t["oneway:ship"] != "" {
+				oneway = t["oneway:ship"]
 			}
 
 			if oneway == "-1" {

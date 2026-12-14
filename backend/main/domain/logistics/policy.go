@@ -13,8 +13,9 @@ import (
 const MaximumOptimization = 100
 
 type FreightPolicy struct {
-	MaximumSnapKM float64 `json:"maximum_snap_km"`
-	Optimization  int     `json:"optimization"`
+	MaximumSnapKM      float64 `json:"maximum_snap_km"`
+	MaximumWaterSnapKM float64 `json:"maximum_water_snap_km,omitempty"`
+	Optimization       int     `json:"optimization"`
 
 	// MaximumNodes caps the graph size: when classification accepts more
 	// facilities, nearby clusters are condensed into single weighted nodes.
@@ -30,6 +31,10 @@ func (p FreightPolicy) Validate() error {
 
 	if !inRange(p.MaximumSnapKM, 0.001, 10) || !inRange(float64(p.Optimization), 0, MaximumOptimization) || !inRange(float64(p.MaximumNodes), 0, 1e6) {
 		return fmt.Errorf("invalid freight policy")
+	}
+
+	if p.MaximumWaterSnapKM != 0 && !inRange(p.MaximumWaterSnapKM, 0.001, 10) {
+		return fmt.Errorf("invalid water snap distance")
 	}
 
 	return nil

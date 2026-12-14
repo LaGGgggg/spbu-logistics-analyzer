@@ -2,9 +2,11 @@ package osmdata
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/xml"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -14,6 +16,24 @@ import (
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
 
+func bufferedBounds(b logistics.Bounds, snapKM float64) logistics.Bounds {
+	if snapKM <= 0 {
+		return b
+	}
+
+	latitude := snapKM / 111.19508
+	south := math.Max(-90, b.South-latitude)
+	north := math.Min(90, b.North+latitude)
+	scale := math.Cos(math.Max(math.Abs(south), math.Abs(north)) * math.Pi / 180)
+	longitude := 180.0
+
+	if scale > 1e-9 {
+		longitude = latitude / scale
+	}
+
+	return logistics.Bounds{West: math.Max(-180, b.West-longitude), South: south, East: math.Min(180, b.East+longitude), North: north}
+}
+
 func areaQuery(b logistics.Bounds) string {
 
 	bbox := fmt.Sprintf("(%g,%g,%g,%g)", b.South, b.West, b.North, b.East)
@@ -21,7 +41,8 @@ func areaQuery(b logistics.Bounds) string {
 		`nwr["railway"~"^(station|yard|container_terminal)$"]`,
 		`nwr["industrial"~"^(port|intermodal_freight_terminal)$"]`,
 		`nwr["cargo"]`, `nwr["port"]`, `nwr["harbour"="yes"]`, `nwr["landuse"="port"]`,
-		`way["railway"="rail"]`, `way["waterway"~"^(river|canal)$"]`,
+		`way["railway"="rail"]`, `way["waterway"~"^(river|canal|fairway)$"]`,
+		`way["seamark:type"="recommended_track"]`,
 	}
 	q := "[out:xml][timeout:180];("
 
@@ -47,7 +68,9 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 		return "", fmt.Errorf("overpass source is not configured")
 	}
 
-	path := filepath.Join(s.Catalog.CacheDirectory, region.ID+".osm")
+	query := areaQuery(bufferedBounds(region.Bounds, max(s.Catalog.Policy.MaximumSnapKM, s.Catalog.Policy.MaximumWaterSnapKM)))
+	checksum := sha256.Sum256([]byte(query))
+	path := filepath.Join(s.Catalog.CacheDirectory, fmt.Sprintf("%s-%x.osm", region.ID, checksum[:8]))
 	lock, _ := downloads.LoadOrStore(path, make(chan struct{}, 1))
 	semaphore := lock.(chan struct{})
 
@@ -67,7 +90,7 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 		return "", err
 	}
 
-	form := url.Values{"data": {areaQuery(region.Bounds)}}
+	form := url.Values{"data": {query}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.Catalog.OverpassURL, strings.NewReader(form.Encode()))
 
 	if err != nil {

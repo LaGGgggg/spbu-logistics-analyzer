@@ -68,17 +68,31 @@ func distance(a, b logistics.Coordinates) float64 {
 	return 6371.0088 * 2 * math.Asin(math.Sqrt(math.Min(1, h)))
 }
 
-func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistics.Track, maxSnap float64) error {
+func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistics.Track, policy logistics.FreightPolicy) error {
 
+	waterSnap := policy.MaximumWaterSnapKM
+	if waterSnap == 0 {
+		waterSnap = policy.MaximumSnapKM
+	}
 	for _, mode := range []logistics.TransportMode{logistics.TransportRail, logistics.TransportRiver, logistics.TransportSea} {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 
+		modeTracks := tracks
+		var waterSnaps map[int][]string
+		water := mode == logistics.TransportRiver || mode == logistics.TransportSea
+		if water {
+			var err error
+			modeTracks, waterSnaps, err = attachWaterPorts(ctx, g.Nodes, tracks, mode, waterSnap)
+			if err != nil {
+				return err
+			}
+		}
 		n := network{points: map[string]logistics.Coordinates{}, arcs: map[string][]arc{}}
 		undirected := map[string][]arc{}
 
-		for _, track := range tracks {
+		for _, track := range modeTracks {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -118,9 +132,18 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 					n.arcs[b.ID] = append(n.arcs[b.ID], arc{a.ID, d, track.ID})
 				}
 
-				undirected[a.ID] = append(undirected[a.ID], arc{b.ID, d, track.ID})
-				undirected[b.ID] = append(undirected[b.ID], arc{a.ID, d, track.ID})
+				if !water {
+					undirected[a.ID] = append(undirected[a.ID], arc{b.ID, d, track.ID})
+					undirected[b.ID] = append(undirected[b.ID], arc{a.ID, d, track.ID})
+				}
 			}
+		}
+
+		if water {
+			if err := connectWater(ctx, g, n, mode, waterSnaps); err != nil {
+				return err
+			}
+			continue
 		}
 
 		anchors := map[string][]int{}
@@ -138,7 +161,7 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 				continue
 			}
 
-			best := index.nearest(node.Coordinates, maxSnap)
+			best := index.nearest(node.Coordinates, policy.MaximumSnapKM)
 
 			if best == "" {
 				g.Coverage.UnroutedNodeModes = append(g.Coverage.UnroutedNodeModes, node.ID+":"+string(mode))
