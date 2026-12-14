@@ -120,6 +120,8 @@ export function RoutePanel({
 
     const start = startId ? nodes.get(startId) : undefined
     const end = endId ? nodes.get(endId) : undefined
+    const isolated = [start, end].filter(node => node && !graph.edges.some(edge =>
+        edge.from_node_id === node.id || edge.to_node_id === node.id))
 
     async function copyRequest() {
         if (!request) return
@@ -199,7 +201,7 @@ export function RoutePanel({
                     })}
                     {!route && (
                         <p className="text-xs text-muted-foreground" role="status">
-                            Проверьте другие виды транспорта или обратное направление.
+                            {isolated.length ? 'У выбранного пункта нет связей в графе.' : 'Проверьте другие виды транспорта или обратное направление.'}
                         </p>
                     )}
                 </div>
