@@ -1,5 +1,5 @@
 import { MapView, type MapRegion } from '@/components/map/MapView'
-import { AppLayout } from './components/layout/AppLayout'
+import { AppLayout, type WorkspaceTool } from './components/layout/AppLayout'
 import { Header } from './header/Header'
 import { BuildPanel } from './build/BuildPanel'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,11 +20,13 @@ import { LogoutDialog } from './auth/LogoutDialog'
 import { findShortestRoute } from './lib/route'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
 import { unionBounds } from './lib/geo'
-import { Route } from 'lucide-react'
-import { Button } from './components/ui/button'
 
 function isUnauthorized(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 401
+}
+
+function isCompactWorkspace() {
+  return window.matchMedia('(max-width: 1023px)').matches
 }
 
 function App() {
@@ -44,6 +46,7 @@ function App() {
   const [presets, setPresets] = useState<RegionPreset[] | null>(null)
   const [chosenIds, setChosenIds] = useState<string[]>([])
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null)
+  const [leftPanel, setLeftPanel] = useState<'build' | 'layers' | null>(() => isCompactWorkspace() ? null : 'build')
   const [rightOpen, setRightOpen] = useState(false)
   const [rightTab, setRightTab] = useState<RightTab>('statistics')
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
@@ -174,7 +177,7 @@ function App() {
       if (controller.signal.aborted) return
       setGraph(result)
       setRightTab(result.regions?.length ? 'connections' : 'statistics')
-      setRightOpen(true)
+      handleRightOpenChange(true)
     }
     catch (e) {
       if (axios.isCancel(e) || (e instanceof DOMException && e.name === 'AbortError')) return
@@ -217,6 +220,7 @@ function App() {
     setBBox(b)
     setRegions([])
     setDrawMode(false)
+    setLeftPanel('build')
   }, [resetResult])
   const cancelDraw = useCallback(() => setDrawMode(false), [])
 
@@ -225,6 +229,8 @@ function App() {
     setChosenIds([])
     setRegions(next)
     setBBox(next.length ? unionBounds(next.map(({ bounds }) => bounds)) : null)
+    setLeftPanel('build')
+    if (isCompactWorkspace()) setRightOpen(false)
   }, [resetResult])
 
   const handleSelectPlace = useCallback((p: Place, additive = false) => {
@@ -250,6 +256,7 @@ function App() {
     setSelectedNodeId(id)
     setRightTab('node')
     setRightOpen(true)
+    if (isCompactWorkspace()) setLeftPanel(null)
   }, [])
 
   function handleMapNodeClick(id: string) {
@@ -292,64 +299,82 @@ function App() {
     logout().finally(() => setUser(null))
   }, [])
 
+  function handleRightOpenChange(open: boolean) {
+    setRightOpen(open)
+    if (open && isCompactWorkspace()) setLeftPanel(null)
+  }
+
+  function handleToolSelect(tool: WorkspaceTool) {
+    if (tool === 'map') {
+      setLeftPanel(null)
+      setRightOpen(false)
+      return
+    }
+    if (tool === 'build' || tool === 'layers') {
+      setLeftPanel(leftPanel === tool ? null : tool)
+      if (isCompactWorkspace()) setRightOpen(false)
+      return
+    }
+    if (rightOpen && rightTab === tool) {
+      setRightOpen(false)
+      return
+    }
+    setRightTab(tool)
+    handleRightOpenChange(true)
+  }
+
+  const activeTool = rightOpen
+    ? rightTab === 'route' || rightTab === 'connections' ? rightTab : 'statistics'
+    : leftPanel ?? 'map'
+
   return (<>
     <AppLayout
       rightOpen={rightOpen}
-      onRightOpenChange={setRightOpen}
+      leftPanel={leftPanel}
+      activeTool={activeTool}
+      hasGraph={!!graph}
+      hasConnections={!!graph?.regions?.length}
+      canRoute={!!graph && !building && !drawMode}
+      onToolSelect={handleToolSelect}
+      onRightOpenChange={handleRightOpenChange}
       header={<Header graphId={graph?.id} regionName={regionName} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
-      left={
-        <>
-          <BuildPanel
-            bbox={activeBounds}
-            regionName={regionName}
-            regions={mapRegions}
-            onRemoveRegion={handleRemoveRegion}
-            drawMode={drawMode}
-            building={building}
-            error={error}
-            optimization={optimization}
-            optimizationStale={graph != null && builtOptimization !== null && optimization !== builtOptimization}
-            onOptimizationChange={setOptimization}
-            onToggleDraw={() => setDrawMode((v) => !v)}
-            onClearBBox={() => applyRegions([])}
-            onSelectPlace={handleSelectPlace}
-            presets={presets}
-            selectedPresetIds={chosenIds}
-            onTogglePreset={handleTogglePreset}
-            onBuild={handleBuild}
-            onCancelBuild={handleCancelBuild}
-          />
-          {graph && (
-            <div className="border-t px-4 py-4">
-              <Button
-                variant={routeMode ? 'default' : 'outline'}
-                className="h-10 w-full"
-                disabled={building || drawMode}
-                onClick={() => {
-                  resetRoute()
-                  setRightTab('route')
-                  setRightOpen(true)
-                }}
-              >
-                <Route data-icon="inline-start" />
-                {routeMode && startId !== null ? 'Новый маршрут' : 'Построить маршрут'}
-              </Button>
-            </div>
-          )}
-          {graph && (
-            <LayersPanel
-              visibleModes={visibleModes}
-              counts={modeCounts}
-              onToggleMode={toggleMode}
-              kindCounts={kindCounts}
-              hiddenKinds={hiddenKinds}
-              onToggleKind={toggleKind}
-              showEdges={showEdges}
-              onShowEdgesChange={setShowEdges}
-            />
-          )}
-        </>
+      build={
+        <BuildPanel
+          bbox={activeBounds}
+          regionName={regionName}
+          regions={mapRegions}
+          onRemoveRegion={handleRemoveRegion}
+          drawMode={drawMode}
+          building={building}
+          error={error}
+          optimization={optimization}
+          optimizationStale={graph != null && builtOptimization !== null && optimization !== builtOptimization}
+          onOptimizationChange={setOptimization}
+          onToggleDraw={() => {
+            setDrawMode(!drawMode)
+            if (!drawMode && isCompactWorkspace()) setLeftPanel(null)
+          }}
+          onClearBBox={() => applyRegions([])}
+          onSelectPlace={handleSelectPlace}
+          presets={presets}
+          selectedPresetIds={chosenIds}
+          onTogglePreset={handleTogglePreset}
+          onBuild={handleBuild}
+          onCancelBuild={handleCancelBuild}
+        />
       }
+      layers={graph && (
+        <LayersPanel
+          visibleModes={visibleModes}
+          counts={modeCounts}
+          onToggleMode={toggleMode}
+          kindCounts={kindCounts}
+          hiddenKinds={hiddenKinds}
+          onToggleKind={toggleKind}
+          showEdges={showEdges}
+          onShowEdgesChange={setShowEdges}
+        />
+      )}
       right={
         <RightPanel
           graph={graph}
@@ -383,8 +408,6 @@ function App() {
         onSelectNode={handleMapNodeClick}
         focusPoint={focusPoint}
       />
-
-
     </AppLayout>
     {authOpen && <AuthPage onSuccess={handleAuthSuccess} onClose={closeAuth} />}
     <LogoutDialog
