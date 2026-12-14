@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { Bounds, GraphMetrics, Job, LogisticsGraph, TransportMode } from './types'
+import type { Bounds, GraphMetrics, Job, LogisticsGraph, RegionPreset, TransportMode } from './types'
 
 
 const POLL_INTERVAL = 2000
@@ -27,11 +27,16 @@ async function waitForJob(jobId: string, signal: AbortSignal): Promise<Job> {
     }
 }
 
-export async function buildGraph(bounds: Bounds, optimization: number, signal: AbortSignal, onJob?: (jobId: string) => void): Promise<string> {
+export async function getRegionPresets(signal?: AbortSignal) {
+    const { data } = await apiClient.get<RegionPreset[]>('/regions', { signal })
+    return data
+}
+
+export async function buildGraph(selection: { bounds: Bounds } | { region_ids: string[] }, optimization: number, signal: AbortSignal, onJob?: (jobId: string) => void): Promise<string> {
     for (let attempt = 1; ; attempt++) {
         const startedAt = Date.now()
         const res = await apiClient.post<{ graph_id?: string; job_id?: string }>(
-            '/graphs', { bounds, optimization }, { signal }
+            '/graphs', { ...selection, optimization }, { signal }
         )
 
         if (res.status === 200 && res.data.graph_id) return res.data.graph_id

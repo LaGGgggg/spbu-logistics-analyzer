@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     Асинхронное построение грузового мультимодального графа по данным OSM.
-    Передайте границы произвольной прямоугольной области или ID сохранённого пресета.
+    Передайте границы произвольной прямоугольной области ID пресета или список ID регионов.
     Ответ 202 содержит ID новой либо уже выполняемой задачи; опрашивайте GET /api/jobs/{id}.
     После completed получите граф через GET /api/graphs/{id}.
     Ответ 200 на запуск означает, что готовый граф найден в кэше.
@@ -217,19 +217,25 @@ paths:
       tags: [Graphs]
       summary: Запустить построение или получить ID готового графа
       description: |
-        Укажите ровно один непустой селектор: region_id или bounds.
+        Укажите ровно один селектор: region_id, region_ids или bounds.
         Поле со значением null трактуется как отсутствующее.
         Неизвестные поля, пропущенные координаты и несколько JSON-объектов отклоняются.
         Максимальный размер тела — 4096 байт; превышение возвращает 400, не 413.
 
-        Для bounds источник подбирается по покрытию локальных выгрузок, иначе используется
+        Для region_ids нужны хотя бы два разных ID из GET /api/regions. Транспортная
+        сеть строится в общем охватывающем прямоугольнике, включая промежуточную
+        территорию. Снимки выбранных пресетов сохраняются в region.regions и
+        в regions готового графа. Для region_ids и bounds источник подбирается по
+        покрытию локальных выгрузок, иначе используется
         настроенный Overpass. Если источника нет, возвращается 422 до создания задачи.
         Принятие задачи не гарантирует успешную загрузку внешних данных.
 
         Одинаковые bounds и версия настроек источника переиспользуют задачу либо граф;
-        для пресета дедупликация выполняется по region_id. Повтор после failed может
+        для выбора нескольких регионов учитывается набор пресетов и версия источника.
+        Порядок ID не меняет набор. Для одного пресета дедупликация выполняется по region_id.
+        Повтор после failed может
         создать новую задачу. Idempotency-Key не поддерживается.
-        При запросе с bounds ответы 200/202 дополнительно содержат region со снимком границ.
+        При запросе с bounds или region_ids ответы 200/202 содержат region со снимком границ.
         При запросе пресета region в ответе обычно отсутствует.
       requestBody:
         required: true
@@ -245,6 +251,9 @@ paths:
               preset:
                 summary: Сохранённый пресет
                 value: {region_id: spb-leningrad}
+              regionSelection:
+                summary: Межрегиональная сеть
+                value: {region_ids: [spb-leningrad, pskov, novgorod]}
       responses:
         '200':
           description: Готовый граф найден в кэше; запросите его по graph_id
@@ -275,14 +284,14 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
-          description: Пресет region_id не найден
+          description: Один из запрошенных пресетов не найден
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example: {error: 'Регион, задача или граф не найдены.'}
         '422':
-          description: Для bounds не настроен покрывающий источник и отсутствует Overpass fallback
+          description: Для области расчёта не настроен покрывающий источник и отсутствует Overpass fallback
           content:
             application/json:
               schema:
@@ -636,13 +645,30 @@ components:
           $ref: '#/components/schemas/Bounds'
         source_id:
           type: string
-          description: Источник пользовательской области; отсутствует у обычного пресета.
+          description: ID источника, если он отличается от ID пресета или область создана по запросу.
         source_version:
           type: string
           description: Версия настроек источника и грузовой политики, не гарантия свежести OSM.
+        regions:
+          $ref: '#/components/schemas/RegionSelection'
+    RegionSelection:
+      type: array
+      minItems: 2
+      description: Снимки выбранных пресетов для межрегионального графа.
+      items:
+        type: object
+        required: [id, name, bounds]
+        properties:
+          id:
+            $ref: '#/components/schemas/NonEmptyText'
+          name:
+            $ref: '#/components/schemas/NonEmptyText'
+          bounds:
+            $ref: '#/components/schemas/Bounds'
     BuildRequest:
       oneOf:
         - $ref: '#/components/schemas/BuildByRegion'
+        - $ref: '#/components/schemas/BuildByRegions'
         - $ref: '#/components/schemas/BuildByBounds'
     BuildByRegion:
       type: object
@@ -651,9 +677,31 @@ components:
       properties:
         region_id:
           $ref: '#/components/schemas/RequestId'
+        region_ids:
+          type: 'null'
         bounds:
           type: 'null'
           description: Необязательное null эквивалентно отсутствию поля.
+    BuildByRegions:
+      type: object
+      additionalProperties: false
+      required: [region_ids]
+      properties:
+        region_ids:
+          type: array
+          minItems: 2
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RequestId'
+        region_id:
+          type: 'null'
+        bounds:
+          type: 'null'
+        optimization:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 100
+          description: Степень оптимизации отбора узлов, участвует в идентичности построения.
     BuildByBounds:
       type: object
       additionalProperties: false
@@ -661,6 +709,8 @@ components:
       properties:
         bounds:
           $ref: '#/components/schemas/Bounds'
+        region_ids:
+          type: 'null'
         region_id:
           type: 'null'
           description: Необязательное null эквивалентно отсутствию поля.
@@ -741,6 +791,11 @@ components:
           $ref: '#/components/schemas/NonEmptyText'
         region_id:
           $ref: '#/components/schemas/NonEmptyText'
+        region_ids:
+          type: [array, 'null']
+          description: ID выбранных пресетов, к которым относится узел межрегионального графа.
+          items:
+            $ref: '#/components/schemas/NonEmptyText'
         coordinates:
           $ref: '#/components/schemas/Coordinates'
         modes:
@@ -804,6 +859,8 @@ components:
           $ref: '#/components/schemas/NonEmptyText'
         bounds:
           $ref: '#/components/schemas/Bounds'
+        regions:
+          $ref: '#/components/schemas/RegionSelection'
         nodes:
           type: array
           items:

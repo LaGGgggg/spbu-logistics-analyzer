@@ -9,6 +9,7 @@ import (
 type Queries interface {
 	Regions(context.Context) ([]logistics.Region, error)
 	RequestBuild(context.Context, string) (BuildResult, error)
+	RequestRegionsBuild(context.Context, []string, *int) (BuildResult, error)
 	RequestAreaBuild(context.Context, logistics.Bounds, *int) (BuildResult, error)
 	GetJob(context.Context, string) (Job, error)
 	CancelJob(context.Context, string) (Job, error)

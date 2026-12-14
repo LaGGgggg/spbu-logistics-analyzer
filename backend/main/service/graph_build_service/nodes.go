@@ -5,6 +5,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
@@ -27,40 +28,70 @@ func condense(g *logistics.LogisticsGraph, maximumNodes int) {
 	midLat := (g.Bounds.South + g.Bounds.North) / 2
 	lonScale := math.Cos(midLat * math.Pi / 180)
 
-	// Grow the cell until the clusters fit the budget, then shrink it while
-	// they still fit, so the graph keeps as much detail as the budget allows.
-	// The floor keeps coincident facilities from looping forever.
+	// Keep the exact region membership of every facility in a cluster.
+	// Extra clusters are allowed when the budget is below the number of
+	// membership groups that must stay distinct.
+	type cellKey struct{ lat, lon, group int }
+	nodeGroups := make([]int, len(g.Nodes))
+	var originLat, originLon float64
+	if len(g.Regions) > 0 {
+		groups := map[string]int{}
+		originLat, originLon = g.Bounds.South, g.Bounds.West
+		for i, node := range g.Nodes {
+			key := strings.Join(node.RegionIDs, "\x00")
+			group, exists := groups[key]
+			if !exists {
+				group = len(groups)
+				groups[key] = group
+			}
+			nodeGroups[i] = group
+		}
+		maximumNodes = max(maximumNodes, len(groups))
+	}
+	cellOf := func(i int, cell float64) cellKey {
+		c := g.Nodes[i].Coordinates
+		return cellKey{
+			int(math.Floor((c.Latitude - originLat) / cell)),
+			int(math.Floor((c.Longitude - originLon) * lonScale / cell)),
+			nodeGroups[i],
+		}
+	}
+	clusterCount := func(cell float64) int {
+		seen := map[cellKey]bool{}
+		for i := range g.Nodes {
+			seen[cellOf(i, cell)] = true
+		}
+		return len(seen)
+	}
 	cell := math.Max((g.Bounds.East-g.Bounds.West)*lonScale, g.Bounds.North-g.Bounds.South) / math.Sqrt(float64(maximumNodes))
 
-	for clusterCount(g.Nodes, cell, lonScale) > maximumNodes {
+	for clusterCount(cell) > maximumNodes {
 		cell *= 1.2
 	}
-
 	for cell > 0.0005 {
 		finer := cell / 1.2
-
-		if clusterCount(g.Nodes, finer, lonScale) > maximumNodes {
+		if clusterCount(finer) > maximumNodes {
 			break
 		}
-
 		cell = finer
 	}
 
-	type cellKey struct{ lat, lon int }
-
 	members := map[cellKey][]int{}
 	clusterOf := map[string]string{}
-
 	for i, node := range g.Nodes {
-		key := cellKey{int(math.Floor(node.Coordinates.Latitude / cell)), int(math.Floor(node.Coordinates.Longitude * lonScale / cell))}
+		key := cellOf(i, cell)
 		members[key] = append(members[key], i)
-		clusterOf[node.ID] = fmt.Sprintf("cluster:%d:%d", key.lat, key.lon)
+		id := fmt.Sprintf("cluster:%d:%d", key.lat, key.lon)
+		if len(g.Regions) > 0 {
+			id = fmt.Sprintf("%s:%d", id, key.group)
+		}
+		clusterOf[node.ID] = id
 	}
 
 	condensed := make([]logistics.LogisticsNode, 0, len(members))
 
 	for _, indexes := range members {
-		node := logistics.LogisticsNode{ID: clusterOf[g.Nodes[indexes[0]].ID], RegionID: g.Nodes[indexes[0]].RegionID, Coordinates: centroid(g.Nodes, indexes), Weight: len(indexes)}
+		node := logistics.LogisticsNode{ID: clusterOf[g.Nodes[indexes[0]].ID], RegionID: g.Nodes[indexes[0]].RegionID, RegionIDs: g.Nodes[indexes[0]].RegionIDs, Coordinates: centroid(g.Nodes, indexes), Weight: len(indexes)}
 
 		kinds := map[string]int{}
 
@@ -150,17 +181,6 @@ func condense(g *logistics.LogisticsGraph, maximumNodes int) {
 	})
 
 	g.Edges = orderedEdges
-}
-
-func clusterCount(nodes []logistics.LogisticsNode, cell, lonScale float64) int {
-
-	seen := map[[2]int]bool{}
-
-	for _, node := range nodes {
-		seen[[2]int{int(math.Floor(node.Coordinates.Latitude / cell)), int(math.Floor(node.Coordinates.Longitude * lonScale / cell))}] = true
-	}
-
-	return len(seen)
 }
 
 func centroid(nodes []logistics.LogisticsNode, indexes []int) logistics.Coordinates {

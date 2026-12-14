@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,10 +17,12 @@ import (
 )
 
 type queries struct {
-	calls       int
-	cancelCalls int
-	areaErr     error
-	cancelErr   error
+	calls        int
+	cancelCalls  int
+	regionIDs    []string
+	optimization *int
+	areaErr      error
+	cancelErr    error
 }
 
 func (q *queries) Regions(context.Context) ([]logistics.Region, error) {
@@ -31,6 +34,12 @@ func (q *queries) RequestBuild(context.Context, string) (logistics_service.Build
 	q.calls++
 
 	return logistics_service.BuildResult{JobID: "job"}, nil
+}
+
+func (q *queries) RequestRegionsBuild(_ context.Context, ids []string, optimization *int) (logistics_service.BuildResult, error) {
+	q.regionIDs = ids
+	q.optimization = optimization
+	return logistics_service.BuildResult{JobID: "regions-job"}, nil
 }
 
 func (q *queries) RequestAreaBuild(_ context.Context, b logistics.Bounds, _ *int) (logistics_service.BuildResult, error) {
@@ -335,5 +344,28 @@ func TestAuthSecureCookieOption(t *testing.T) {
 
 	if !secure {
 		t.Fatalf("SecureCookies not applied: %+v", w.Result().Cookies())
+	}
+}
+
+func TestBuildByRegionIDs(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	service := &queries{}
+	router := httpapi.NewRouter(service, testAuth{}, httpapi.AuthOptions{})
+	call := func(body string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		request := httptest.NewRequest("POST", "/api/graphs", strings.NewReader(body))
+		request.AddCookie(&http.Cookie{Name: "magistral_session", Value: "session-1"})
+		router.ServeHTTP(response, request)
+		return response
+	}
+	response := call(`{"region_ids":["west","east","north"],"optimization":50}`)
+	if response.Code != 202 || !slices.Equal(service.regionIDs, []string{"west", "east", "north"}) || service.optimization == nil || *service.optimization != 50 {
+		t.Fatalf("unexpected response %d %s; selection %v, optimization %v", response.Code, response.Body, service.regionIDs, service.optimization)
+	}
+
+	service.regionIDs = nil
+	response = call(`{"region_ids":["west","east"],"region_id":"west"}`)
+	if response.Code != 400 || service.regionIDs != nil {
+		t.Fatalf("mixed selection reached service: %d %v", response.Code, service.regionIDs)
 	}
 }

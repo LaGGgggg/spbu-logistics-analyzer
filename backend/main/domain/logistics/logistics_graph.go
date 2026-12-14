@@ -10,6 +10,7 @@ type LogisticsGraph struct {
 	Coverage Coverage        `json:"coverage"`
 	ID       string          `json:"id"`
 	RegionID string          `json:"region_id"`
+	Regions  []RegionExtent  `json:"regions,omitempty"`
 	Nodes    []LogisticsNode `json:"nodes"`
 	Edges    []LogisticsEdge `json:"edges"`
 	Metrics  *GraphMetrics   `json:"metrics,omitempty"`
