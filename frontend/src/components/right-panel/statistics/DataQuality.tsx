@@ -52,7 +52,7 @@ export function DataQuality({ coverage }: DataQualityProps) {
             </div>
 
             {(coverage?.warnings?.length ?? 0) > 0 && (
-                <div className="mt-3 rounded-md border border-signal/40 bg-signal/10 p-3">
+                <div className="mt-3 rounded-md border border-signal bg-card p-3">
                     <p className="mb-2 text-xs font-semibold">
                         Предупреждения источника
                     </p>

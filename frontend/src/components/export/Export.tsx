@@ -57,16 +57,18 @@ export function Export({ graphId }: ExportProps) {
     return (
         <>
             <Button
-                className="h-10"
+                className="workspace-header-action h-8"
+                variant="outline"
+                aria-label="Экспорт"
                 disabled={!graphId}
-                title={graphId ? undefined : 'Сначала постройте граф'}
+                title={graphId ? 'Экспорт' : 'Сначала постройте граф'}
                 onClick={() => {
                     setIsMounted(true);
                     setIsOpen(true);
                 }}
             >
                 <DownloadIcon />
-                Экспорт
+                <span className="hidden sm:inline">Экспорт</span>
             </Button>
 
             {isMounted && (

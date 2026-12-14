@@ -92,7 +92,7 @@ export function BBoxDrawer({ active, onDrawn, onCancel }: BBoxDrawerProps) {
     return (
         <Rectangle
             bounds={[start, current]}
-            pathOptions={{ color: '#2563eb', weight: 1.5, dashArray: '4 4', fillOpacity: 0.08 }}
+            pathOptions={{ color: 'var(--map-boundary)', weight: 1.5, dashArray: '4 4', fillOpacity: 0.08 }}
         />
     )
 }

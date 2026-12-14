@@ -18,6 +18,7 @@ export function findShortestRoute(
     graph: LogisticsGraph,
     startId: string,
     endId: string,
+    allowedModes?: ReadonlySet<TransportMode>,
 ): GraphRoute | null {
     const neighbors = new Map<string, RouteSegment[]>()
 
@@ -38,6 +39,7 @@ export function findShortestRoute(
     }
 
     for (const edge of graph.edges) {
+        if (allowedModes && !allowedModes.has(edge.mode)) continue
         const from = neighbors.get(edge.from_node_id)
         const to = neighbors.get(edge.to_node_id)
 

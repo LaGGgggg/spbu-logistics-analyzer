@@ -13,6 +13,7 @@ import { GraphEdges } from './GraphEdges'
 import type { Place } from '@/api/geocode'
 import { MapResizer } from './MapResizer'
 import { PanToPoint } from './PanToPoint'
+import type { RouteEndpoint } from '@/lib/routePlanner'
 
 
 
@@ -35,6 +36,8 @@ type MapViewProps = {
     nodes?: LogisticsNode[]
     edges?: LogisticsEdge[]
     routeEdges?: LogisticsEdge[]
+    routePicking?: RouteEndpoint | null
+    onCancelRoutePicking?: () => void
     onSelectPlace?: (p: Place, additive: boolean) => void
     selectedNodeId?: string | null
     onSelectNode?: (id: string) => void
@@ -51,6 +54,8 @@ export function MapView({
     nodes = [],
     edges = [],
     routeEdges = [],
+    routePicking = null,
+    onCancelRoutePicking,
     drawMode = false,
     building = false,
     onDrawn = () => { },
@@ -82,17 +87,17 @@ export function MapView({
             <ScaleControl position="bottomleft" imperial={false} />
             <MapResizer />
             <PanToPoint target={focusPoint} />
-            <RegionsLayer active={!drawMode && !building && !graph} hoverFill={!graph} lockedIds={graph ? regions.map((r) => Number(r.id)) : undefined} onSelect={onSelectPlace} />
+            <RegionsLayer active={!drawMode && !building && !graph && !routePicking} hoverFill={!graph} lockedIds={graph ? regions.map((r) => Number(r.id)) : undefined} onSelect={onSelectPlace} />
 
 
             <BBoxDrawer active={drawMode} onDrawn={onDrawn} onCancel={onDrawCancel} />
 
-            {bbox && (
+            {bbox && !regions.length && (
                 <Rectangle
                     bounds={[[bbox.south, bbox.west], [bbox.north, bbox.east]]}
                     pathOptions={graph
-                        ? { color: '#94a3b8', weight: 1, dashArray: '4 6', opacity: 0.7, fill: false }
-                        : { color: '#2563eb', weight: 1.5, dashArray: '6 6', fillOpacity: 0.05 }}
+                        ? { color: 'var(--map-unclassified)', weight: 1, dashArray: '4 6', opacity: 0.7, fill: false }
+                        : { color: 'var(--map-boundary)', weight: 1.5, dashArray: '6 6', fillOpacity: 0.05 }}
                     interactive={false}
                 />
             )}
@@ -109,7 +114,7 @@ export function MapView({
                             point.longitude,
                         ])}
                         pathOptions={{
-                            color: '#7c3aed',
+                            color: 'var(--map-route)',
                             weight: 6,
                             opacity: 0.95,
                         }}
@@ -126,8 +131,8 @@ export function MapView({
                     data={r.geometry}
                     interactive={false}
                     style={graph
-                        ? { color: '#475569', weight: 1.5, opacity: 0.8, dashArray: '2 4', fillOpacity: 0 }
-                        : { color: '#2563eb', weight: 2, fillOpacity: 0.08 }}
+                        ? { color: 'var(--map-unclassified)', weight: 1.5, opacity: 0.8, dashArray: '2 4', fillOpacity: 0 }
+                        : { color: 'var(--map-boundary)', weight: 2, fillOpacity: 0.08 }}
                 />
             ))}
             {regions.length > 0 && <FitToRegion geometry={regionsArea} />}
@@ -136,6 +141,12 @@ export function MapView({
             {drawMode && (
                 <div className="pointer-events-none absolute top-3 left-1/2 z-500 -translate-x-1/2 rounded-md bg-foreground px-3 py-1.5 text-xs text-background">
                     Зажмите кнопку мыши и протяните прямоугольник · Esc — отмена
+                </div>
+            )}
+            {routePicking && (
+                <div className="absolute left-1/2 top-3 z-500 flex w-max max-w-[70%] -translate-x-1/2 items-center gap-2 rounded-md bg-foreground px-3 py-2 text-xs text-background">
+                    <span role="status">Выберите пункт {routePicking === 'start' ? 'отправления' : 'назначения'} на карте.</span>
+                    <button type="button" className="shrink-0 underline underline-offset-2" onClick={onCancelRoutePicking}>Отмена</button>
                 </div>
             )}
         </MapContainer>

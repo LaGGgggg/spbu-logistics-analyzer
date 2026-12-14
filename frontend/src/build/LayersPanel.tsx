@@ -23,8 +23,8 @@ export function LayersPanel({
     showEdges, onShowEdgesChange,
 }: LayersPanelProps) {
     return (
-        <div className="flex flex-col gap-4 border-t p-4">
-            <h3 className="text-lg font-semibold">Слои</h3>
+        <div className="flex flex-col gap-4 p-4">
+            <h2 className="border-b pb-3 text-base font-semibold tracking-tight">Слои карты</h2>
 
             <section className="flex flex-col gap-1">
                 <h4 className="text-xs font-medium text-muted-foreground">Вид транспорта</h4>
