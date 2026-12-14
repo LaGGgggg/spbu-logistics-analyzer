@@ -1,16 +1,21 @@
 import { useEffect } from 'react'
 import { useMap } from 'react-leaflet'
-import { latLngBounds } from 'leaflet'
-import type { LogisticsEdge } from '@/api/types'
+import { latLngBounds, type LatLngTuple } from 'leaflet'
 
-export function FitToRoute({ edges }: { edges: LogisticsEdge[] }) {
+export function FitToRoute({ paths }: { paths: { positions: LatLngTuple[] }[] }) {
     const map = useMap()
-
     useEffect(() => {
-        const points = edges.flatMap((edge) => edge.geometry.map((p) => [p.latitude, p.longitude] as [number, number]))
-        if (points.length === 0) return
-        map.flyToBounds(latLngBounds(points), { padding: [64, 64], maxZoom: 13, duration: 0.6 })
-    }, [edges, map])
+        const bounds = latLngBounds(paths.flatMap(({ positions }) => positions))
+        if (!bounds.isValid()) return
 
+        function fit() {
+            map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13, animate: false })
+        }
+
+        map.invalidateSize({ pan: false })
+        fit()
+        map.on('resize', fit)
+        return () => { map.off('resize', fit) }
+    }, [paths, map])
     return null
 }

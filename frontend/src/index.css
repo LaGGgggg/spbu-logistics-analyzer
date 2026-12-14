@@ -43,6 +43,7 @@
   --color-background: var(--background);
   --color-signal: var(--signal);
   --color-signal-foreground: var(--signal-foreground);
+  --color-metric: var(--metric-color);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -56,7 +57,7 @@
   color-scheme: light;
   accent-color: var(--primary);
   --background: #fff;
-  --foreground: #29251f;
+  --foreground: #242424;
   --card: #fff;
   --card-foreground: var(--foreground);
   --popover: var(--card);
@@ -80,7 +81,7 @@
   --chart-3: #616a3d;
   --chart-4: #77675c;
   --chart-5: #b3822c;
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -92,7 +93,11 @@
   --map-boundary: #907000;
   --map-marker: #dca900;
   --map-route: #943d27;
-  --map-unclassified: #837c71;
+  --map-unclassified: #737373;
+  --transport-rail: #d53b53;
+  --transport-sea: #00805b;
+  --transport-river: #bd6506;
+  --metric-color: #cc482d;
 }
 
 .dark {
@@ -119,7 +124,11 @@
   --map-boundary: #f0cb45;
   --map-marker: var(--signal);
   --map-route: #f3a77a;
-  --map-unclassified: #b1a99b;
+  --map-unclassified: #adadad;
+  --transport-rail: #fc7084;
+  --transport-sea: #34ca8a;
+  --transport-river: #f8a33e;
+  --metric-color: #ff805f;
 }
 
 @layer base {
@@ -220,5 +229,27 @@
 .graph-node-active {
   stroke: var(--map-marker);
   stroke-width: 3px;
+}
+
+.route-itinerary li::before,
+.route-itinerary li:not(:last-child)::after {
+  position: absolute;
+  content: '';
+}
+
+.route-itinerary li::before {
+  z-index: 1;
+  inset: 4px auto auto 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--map-route);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.route-itinerary li:not(:last-child)::after {
+  inset: 12px auto -8px 5px;
+  width: 2px;
+  background: var(--map-route);
 }
 

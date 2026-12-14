@@ -46,15 +46,13 @@ export function AppLayout({
                             type="button"
                             key={id}
                             className={id === 'statistics' ? 'workspace-rail-button workspace-rail-divider' : 'workspace-rail-button'}
-                            data-tool={id}
                             title={label}
                             aria-label={label}
                             aria-pressed={id === 'build' || id === 'layers' ? leftPanel === id : activeTool === id}
                             disabled={disabled}
                             onClick={() => onToolSelect(id)}
                         >
-                            <span className="workspace-rail-glow" aria-hidden="true" />
-                            <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+                            <Icon size={18} aria-hidden="true" />
                         </button>
                     )
                 })}
@@ -80,7 +78,7 @@ export function AppLayout({
                         aria-controls="workspace-result"
                         className="workspace-inspector-toggle"
                     >
-                        {rightOpen ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+                        {rightOpen ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
                     </button>
                     <aside id="workspace-result" className="workspace-result" aria-label="Результаты анализа" hidden={!rightOpen}>
                         {right}

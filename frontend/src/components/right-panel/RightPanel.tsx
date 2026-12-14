@@ -55,7 +55,7 @@ export function RightPanel({
         <div className="p-4">
             <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : tabs.length} value={activeTab} onChange={onTabChange} />
 
-            <div key={activeTab} className="animate-in fade-in duration-200 mt-4">
+            <div key={activeTab} className="mt-4">
                 {activeTab === "statistics" && <StatisticsPanel graph={graph} />}
                 {activeTab === "metrics" && <MetricsPanel graph={graph} onSelectNode={onSelectNode} />}
                 {activeTab === 'route' && (

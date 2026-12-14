@@ -90,25 +90,23 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
             {onOpenStarter && (
                 <section className="space-y-3 border-b bg-card p-4" aria-labelledby="starter-heading">
                     <div className="space-y-1">
-                        <h2 id="starter-heading" className="text-base font-semibold tracking-tight">Спланируйте перевозку</h2>
-                        <p className="text-sm text-muted-foreground">Выберите готовый пример на учебных данных.</p>
+                        <h2 id="starter-heading" className="text-lg font-medium">Спланируйте перевозку</h2>
+                        <p className="text-sm text-muted-foreground">Учебные сценарии для логиста</p>
                     </div>
-                    <ul className="space-y-2">
+                    <ul className="divide-y border-y">
                         {starterScenarios.map(scenario => {
                             const Icon = scenarioIcons[scenario.id]
                             return (
                                 <li key={scenario.id}>
                                     <button type="button" aria-current={starterId === scenario.id ? 'true' : undefined}
-                                        className="group flex w-full items-center gap-2.5 rounded-lg border bg-card p-2.5 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-current:border-primary"
+                                        className="flex min-h-16 w-full items-center gap-2 border-s-2 border-transparent px-2 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-current:border-s-primary aria-current:bg-muted motion-reduce:transition-none"
                                         onClick={() => onOpenStarter(scenario)}>
-                                        <span className="grid size-8 shrink-0 place-items-center rounded-md border text-primary">
-                                            <Icon className="size-4" aria-hidden="true" />
-                                        </span>
+                                        <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                         <span className="min-w-0 flex-1">
-                                            <span className="block text-sm font-semibold leading-snug">{scenario.title}</span>
-                                            <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{scenario.description}</span>
+                                            <span className="block text-sm font-medium leading-5">{scenario.title}</span>
+                                            <span className="block text-xs leading-4 text-muted-foreground">{scenario.description}</span>
                                         </span>
-                                        <ArrowRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+                                        <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                     </button>
                                 </li>
                             )
@@ -117,10 +115,10 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                 </section>
             )}
 
-            <div className="flex flex-col gap-1.5 border-b px-4 py-4">
-                <h2 className="text-base font-semibold tracking-tight">Анализ территории</h2>
+            <div className="flex flex-col gap-1 px-4 pt-4">
+                <h2 className="text-lg font-medium">Анализ территории</h2>
                 <p className="text-sm text-muted-foreground">
-                    Выберите регионы или задайте границы области анализа.
+                    Выберите регионы или выделите область на карте
                 </p>
             </div>
 
@@ -131,7 +129,7 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                         <fieldset className="mt-2 flex flex-col gap-2" disabled={building || drawMode} aria-label="Готовые регионы">
                             {presets?.map(({ id, name }) => (
                                 <label key={id} className="flex cursor-pointer items-start gap-2">
-                                    <input type="checkbox" className="mt-1 accent-primary" checked={selectedPresetIds.includes(id)} onChange={() => onTogglePreset(id)} />
+                                    <input type="checkbox" className="mt-1 accent-signal" checked={selectedPresetIds.includes(id)} onChange={() => onTogglePreset(id)} />
                                     {name}
                                 </label>
                             ))}
@@ -145,28 +143,26 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                         <Input
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            className="h-10 flex-1" placeholder="Введите регион" />
+                            className="h-10 min-w-0 flex-1" placeholder="Название региона" aria-label="Название региона" />
                         <Button
                             type="submit"
                             size="icon"
-                            variant={searching ? "secondary" : "default"}
-                            className="relative size-10 shrink-0 duration-300"
+                            variant="outline"
+                            className="size-10 shrink-0"
                             aria-busy={searching}
                             aria-label="Найти регион"
                         >
-                            <Search className={`absolute transition-all duration-200 ${searching ? 'scale-50 opacity-0' : 'scale-100 opacity-100'}`} />
-                            <Loader2 className={`absolute animate-spin transition-opacity duration-200 ${searching ? 'opacity-100' : 'opacity-0'}`} />
+                            {searching ? <Loader2 className="motion-safe:animate-spin" /> : <Search />}
                         </Button>
                     </form>
 
-                    {searchError && <p className="animate-in fade-in duration-200 text-xs text-destructive" role="alert">{searchError}</p>}
+                    {searchError && <p className="text-xs text-destructive" role="alert">{searchError}</p>}
 
-                    {places.map((place, i) => (
+                    {places.map((place) => (
                         <button
                             key={place.id}
                             type="button"
-                            style={{ animationDelay: `${i * 40}ms` }}
-                            className="animate-in fade-in slide-in-from-top-1 duration-200 [animation-fill-mode:both] rounded-md border p-2 text-left text-sm transition-colors hover:bg-muted"
+                            className="rounded-md border p-2 text-left text-sm hover:bg-muted"
                             onClick={() => { onSelectPlace(place); setPlaces([]) }}
                         >
                             {place.name}
@@ -179,7 +175,7 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                         onClick={onToggleDraw}
                     >
                         <MousePointerSquareDashed data-icon="inline-start" />
-                        {drawMode ? 'Отменить выделение' : 'или выделите область на карте'}
+                        {drawMode ? 'Отменить выделение' : 'Выделить на карте'}
                     </Button>
 
                     <p className="text-xs text-muted-foreground">
@@ -187,7 +183,7 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                     </p>
 
                     {bbox && (
-                        <div className="animate-in fade-in slide-in-from-top-1 duration-200 flex flex-col gap-3 pt-2">
+                        <div className="flex flex-col gap-3 pt-2">
                             <div className="flex items-center gap-2">
                                 <MapPin className="size-4 shrink-0 text-primary" />
                                 <p className="min-w-0 flex-1 truncate font-medium" title={regionName}>
@@ -260,14 +256,14 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                 <div className="flex gap-2">
                     <Button className="h-11 flex-1 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100" disabled={!bbox || building} onClick={onBuild}>
                         {building
-                            ? <Loader2 data-icon="inline-start" className="animate-spin" />
+                            ? <Loader2 data-icon="inline-start" className="motion-safe:animate-spin" />
                             : <Network data-icon="inline-start" />}
-                        {building ? 'Строим граф...' : selectedPresetIds.length > 1 ? 'Анализировать связи' : 'Построить граф'}
+                        {building ? 'Строим граф…' : selectedPresetIds.length > 1 ? 'Анализировать связи' : 'Построить граф'}
                     </Button>
                     {building && (
                         <Button
                             variant="secondary"
-                            className="animate-in fade-in slide-in-from-right-2 duration-200 h-12"
+                            className="h-11"
                             onClick={onCancelBuild}
                         >
                             Отменить
@@ -275,7 +271,11 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                     )}
                 </div>
 
-              
+                {building && (
+                    <p className="text-xs text-muted-foreground" role="status">
+                        Загрузка данных для больших территорий может занять несколько минут.
+                    </p>
+                )}
 
                 {error && (
                     <p className="text-sm text-destructive" role="alert">{error}</p>

@@ -37,12 +37,17 @@ func bufferedBounds(b logistics.Bounds, snapKM float64) logistics.Bounds {
 func areaQuery(b logistics.Bounds) string {
 
 	bbox := fmt.Sprintf("(%g,%g,%g,%g)", b.South, b.West, b.North, b.East)
+	const riverOrCanal = `way["waterway"~"^(river|canal)$"]`
 	selectors := []string{
 		`nwr["railway"~"^(station|yard|container_terminal)$"]`,
 		`nwr["industrial"~"^(port|intermodal_freight_terminal)$"]`,
 		`nwr["cargo"]`, `nwr["port"]`, `nwr["harbour"="yes"]`, `nwr["landuse"="port"]`,
-		`way["railway"="rail"]`, `way["waterway"~"^(river|canal|fairway)$"]`,
+		`way["railway"="rail"]`, `way["waterway"="fairway"]`,
 		`way["seamark:type"="recommended_track"]`,
+		riverOrCanal + fmt.Sprintf(`["CEMT"~"^(%s)$",i]`, strings.Join(inlandWaterwayClasses, "|")),
+		riverOrCanal + fmt.Sprintf(`["ship"~"^(%s)$"]`, strings.Join(permittedShipAccess, "|")),
+		riverOrCanal + `["boat"="yes"]`,
+		riverOrCanal + `["motorboat"="yes"]`,
 	}
 	q := "[out:xml][timeout:180];("
 

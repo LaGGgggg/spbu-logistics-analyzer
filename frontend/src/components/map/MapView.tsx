@@ -1,4 +1,5 @@
 import 'leaflet/dist/leaflet.css'
+import type { LatLngTuple } from 'leaflet'
 import type { FeatureCollection, GeoJsonObject, Geometry } from 'geojson'
 import { MapContainer, TileLayer, GeoJSON, ScaleControl, Rectangle, Pane, Polyline } from 'react-leaflet'
 import { FitToRegion } from './FitToRegion'
@@ -70,6 +71,10 @@ export function MapView({
         features: regions.map((r) => ({ type: 'Feature', properties: {}, geometry: r.geometry as Geometry })),
     }), [regions])
 
+    const routePaths = useMemo(() => routeEdges.map(({ id, geometry }) => ({
+        id,
+        positions: geometry.map(({ latitude, longitude }): LatLngTuple => [latitude, longitude]),
+    })), [routeEdges])
 
     return (
         <MapContainer
@@ -103,21 +108,22 @@ export function MapView({
             )}
 
             {graph && <FitToNodes nodes={graph.nodes} />}
-            {routeEdges.length > 0 && <FitToRoute edges={routeEdges} />}
+            {routePaths.length > 0 && <FitToRoute paths={routePaths} />}
             <Pane name="graph" style={{ zIndex: 450 }}>
                 <GraphEdges edges={edges} />
-                {routeEdges.map((edge) => (
+                {routePaths.map(({ id, positions }) => (
                     <Polyline
-                        key={edge.id}
-                        positions={edge.geometry.map((point) => [
-                            point.latitude,
-                            point.longitude,
-                        ])}
-                        pathOptions={{
-                            color: 'var(--map-route)',
-                            weight: 6,
-                            opacity: 0.95,
-                        }}
+                        key={`casing:${id}`}
+                        positions={positions}
+                        pathOptions={{ color: 'var(--card)', weight: 8 }}
+                        interactive={false}
+                    />
+                ))}
+                {routePaths.map(({ id, positions }) => (
+                    <Polyline
+                        key={`route:${id}`}
+                        positions={positions}
+                        pathOptions={{ color: 'var(--map-route)', weight: 4 }}
                         interactive={false}
                     />
                 ))}

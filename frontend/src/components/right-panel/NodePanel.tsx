@@ -56,7 +56,7 @@ function MetricRow({ metricKey, label, hint, metric, total }: MetricRowProps) {
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-500"
+                    className="h-full rounded-full bg-metric transition-[width] duration-500"
                     style={{ width: `${(metric?.value ?? 0) * 100}%` }}
                 />
             </div>

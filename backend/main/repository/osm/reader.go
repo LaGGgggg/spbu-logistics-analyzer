@@ -77,6 +77,9 @@ func candidate(t map[string]string) bool {
 	return false
 }
 
+var inlandWaterwayClasses = []string{"I", "II", "III", "IV", "VA", "VB", "VIA", "VIB", "VIC", "VII"}
+var permittedShipAccess = []string{"yes", "designated", "permissive"}
+
 func trackMode(t map[string]string) (logistics.TransportMode, bool) {
 
 	if t["access"] == "no" || t["access"] == "private" || t["hgv"] == "no" || t["disused"] == "yes" || t["abandoned"] == "yes" {
@@ -93,12 +96,12 @@ func trackMode(t map[string]string) (logistics.TransportMode, bool) {
 
 	waterway := t["waterway"]
 	fairway := waterway == "fairway" || t["seamark:type"] == "recommended_track"
-	inlandClass := slices.Contains([]string{"I", "II", "III", "IV", "VA", "VB", "VIA", "VIB", "VIC", "VII"}, strings.ToUpper(t["CEMT"]))
+	inlandClass := slices.Contains(inlandWaterwayClasses, strings.ToUpper(t["CEMT"]))
 	if fairway && inlandClass {
 		return logistics.TransportRiver, true
 	}
 	if waterway == "river" || waterway == "canal" {
-		if inlandClass || fairway || slices.Contains([]string{"yes", "designated", "permissive"}, t["ship"]) ||
+		if inlandClass || fairway || slices.Contains(permittedShipAccess, t["ship"]) ||
 			t["boat"] == "yes" || t["motorboat"] == "yes" {
 			return logistics.TransportRiver, true
 		}

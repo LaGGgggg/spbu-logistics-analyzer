@@ -4,7 +4,7 @@ import { getGraphMetrics } from '@/api/graph'
 import { getApiErrorMessage } from '@/api/errors'
 import type { GraphMetrics, LogisticsGraph, TransportMode } from '@/api/types'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { MODES, MODE_LABEL } from '@/lib/modes'
+import { MODES, MODE_COLOR, MODE_LABEL } from '@/lib/modes'
 import { formatMetric, METRICS, metricDisplayValue, rankMetrics, type MetricKey } from '@/lib/metrics'
 
 type ModeFilter = TransportMode | 'all'
@@ -55,7 +55,7 @@ function binLabel(key: MetricKey, bin: Bin) {
     return `${formatMetric(key, key === 'degree' ? Math.ceil(bin.from) : bin.from)} – ${formatMetric(key, key === 'degree' ? Math.floor(bin.to) : bin.to)}`
 }
 
-function Histogram({ metricKey, bins, total }: { metricKey: MetricKey; bins: Bin[]; total: number }) {
+function Histogram({ metricKey, bins, total, color }: { metricKey: MetricKey; bins: Bin[]; total: number; color: string }) {
     const [hovered, setHovered] = useState<number | null>(null)
     const maxCount = bins.reduce((max, bin) => Math.max(max, bin.count), 1)
     const active = hovered === null ? null : bins[hovered]
@@ -75,8 +75,8 @@ function Histogram({ metricKey, bins, total }: { metricKey: MetricKey; bins: Bin
                         onMouseEnter={() => setHovered(i)}
                     >
                         <div
-                            className={`w-full rounded-t bg-primary transition-[height,opacity] duration-300 ease-out motion-reduce:transition-none ${hovered !== null && hovered !== i ? 'opacity-40' : ''}`}
-                            style={{ height: `${(bin.count / maxCount) * 100}%`, minHeight: bin.count > 0 ? 2 : 0 }}
+                            className={`w-full rounded-t transition-[height,opacity] duration-300 ease-out motion-reduce:transition-none ${hovered !== null && hovered !== i ? 'opacity-40' : ''}`}
+                            style={{ backgroundColor: color, height: `${(bin.count / maxCount) * 100}%`, minHeight: bin.count > 0 ? 2 : 0 }}
                         />
                     </div>
                 ))}
@@ -179,7 +179,8 @@ export function MetricsPanel({ graph, onSelectNode }: MetricsPanelProps) {
                             Распределение
                             {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
                         </h3>
-                        <Histogram metricKey={metricKey} bins={bins} total={rows.length} />
+                        <Histogram metricKey={metricKey} bins={bins} total={rows.length}
+                            color={mode === 'all' || loading ? 'var(--metric-color)' : MODE_COLOR[mode]} />
                     </div>
 
                     <div className="border-t pt-4">
