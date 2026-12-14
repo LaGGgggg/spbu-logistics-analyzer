@@ -3,11 +3,14 @@ package graph_build_service
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"sort"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
+
+var ErrNoFreightFacilities = errors.New("no freight facilities matched the filters")
 
 type Service struct {
 	Source Source
@@ -132,7 +135,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 	g.Coverage.Accepted = len(g.Nodes)
 
 	if len(g.Nodes) == 0 {
-		return g, fmt.Errorf("no confirmed freight facilities in region %s", region.ID)
+		return g, fmt.Errorf("region %s: %w", region.ID, ErrNoFreightFacilities)
 	}
 
 	if err := connect(ctx, &g, dataset.Tracks, policy); err != nil {

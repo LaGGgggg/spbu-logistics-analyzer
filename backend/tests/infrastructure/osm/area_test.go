@@ -66,6 +66,21 @@ func TestOverpassLoadsArbitraryAreaAndCachesXML(t *testing.T) {
 		if !strings.Contains(query, "(59,29,61,31)") || !strings.Contains(query, "(._;>>;)") {
 			t.Errorf("query=%s", query)
 		}
+		if strings.Contains(query, `way["waterway"~"^(river|canal|fairway)$"]`) ||
+			strings.Contains(query, `way["waterway"~"^(river|canal)$"](`) {
+			t.Error("the query downloads rivers and canals without checking that they are navigable")
+		}
+		for _, selector := range []string{
+			`way["waterway"="fairway"]`, `way["seamark:type"="recommended_track"]`,
+			`way["waterway"~"^(river|canal)$"]["CEMT"~`,
+			`way["waterway"~"^(river|canal)$"]["ship"~`,
+			`way["waterway"~"^(river|canal)$"]["boat"="yes"]`,
+			`way["waterway"~"^(river|canal)$"]["motorboat"="yes"]`,
+		} {
+			if !strings.Contains(query, selector) {
+				t.Errorf("missing navigable-waterway selector %s", selector)
+			}
+		}
 
 		w.Header().Set("Content-Type", "application/xml")
 		_, _ = w.Write(fixture)

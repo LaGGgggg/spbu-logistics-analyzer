@@ -168,6 +168,12 @@ func (m *WorkerService) execute(ctx context.Context, job Job, region logistics.R
 	} else if err != nil {
 		slog.Error("build failed", "job_id", job.ID, "error", err)
 		message := "Не удалось построить граф. Проверьте исходные данные и повторите попытку."
+		switch {
+		case errors.Is(err, context.DeadlineExceeded) || errors.Is(buildCtx.Err(), context.DeadlineExceeded):
+			message = "Построение превысило время ожидания. Попробуйте выбрать меньшую область."
+		case errors.Is(err, graph_build_service.ErrNoFreightFacilities):
+			message = "В выбранной области нет узлов, подходящих под фильтры. Выберите другую область или снизьте степень оптимизации."
+		}
 		err = m.Repository.Fail(saveCtx, job.ID, message)
 	} else {
 		err = m.Repository.Complete(saveCtx, job, result)

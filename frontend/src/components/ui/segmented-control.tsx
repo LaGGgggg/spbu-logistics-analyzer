@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 type SegmentedOption<T extends string> = {
     value: T
     label: string
@@ -12,46 +14,23 @@ type SegmentedControlProps<T extends string> = {
     label: string
 }
 
-const GAP = '0.25rem'
-
 export function SegmentedControl<T extends string>({ options, value, onChange, columns = options.length, label }: SegmentedControlProps<T>) {
-    const rows = Math.ceil(options.length / columns)
-    const index = Math.max(options.findIndex((option) => option.value === value), 0)
-    const column = index % columns
-    const row = Math.floor(index / columns)
-
     return (
-        <div className="rounded-lg bg-muted p-1">
-            <div
-                role="group"
-                aria-label={label}
-                className="relative grid gap-1"
-                style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-            >
-                <span
-                    aria-hidden
-                    className="absolute top-0 left-0 rounded-md bg-card shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none"
-                    style={{
-                        width: `calc((100% - ${GAP} * ${columns - 1}) / ${columns})`,
-                        height: `calc((100% - ${GAP} * ${rows - 1}) / ${rows})`,
-                        transform: `translate(calc(${column} * (100% + ${GAP})), calc(${row} * (100% + ${GAP})))`,
-                    }}
-                />
-                {options.map((option) => (
-                    <button
-                        key={option.value}
-                        type="button"
-                        title={option.hint}
-                        aria-pressed={option.value === value}
-                        className={`relative h-8 truncate rounded-md px-1 text-xs transition-colors duration-200 sm:px-2 sm:text-sm ${option.value === value
-                            ? 'font-medium text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'}`}
-                        onClick={() => onChange(option.value)}
-                    >
-                        {option.label}
-                    </button>
-                ))}
-            </div>
+        <div role="group" aria-label={label}
+            className="grid grid-cols-[repeat(var(--segments-compact),minmax(0,1fr))] gap-1 rounded-lg bg-muted p-1 sm:grid-cols-[repeat(var(--segments),minmax(0,1fr))]"
+            style={{ '--segments': columns, '--segments-compact': columns === 4 ? 2 : columns } as CSSProperties}>
+            {options.map((option) => (
+                <button
+                    key={option.value}
+                    type="button"
+                    title={option.hint}
+                    aria-pressed={option.value === value}
+                    className="min-h-8 rounded-md border border-transparent px-1 py-1 text-xs leading-4 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-border aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground sm:text-sm"
+                    onClick={() => onChange(option.value)}
+                >
+                    {option.label}
+                </button>
+            ))}
         </div>
     )
 }
