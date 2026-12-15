@@ -18,10 +18,11 @@ type Reference struct {
 }
 
 type Track struct {
-	ID     string        `json:"id"`
-	Mode   TransportMode `json:"mode"`
-	Points []TrackPoint  `json:"points"`
-	OneWay bool          `json:"one_way"`
+	PreferredFairway bool          `json:"-"`
+	ID               string        `json:"id"`
+	Mode             TransportMode `json:"mode"`
+	Points           []TrackPoint  `json:"points"`
+	OneWay           bool          `json:"one_way"`
 }
 
 type TrackPoint struct {

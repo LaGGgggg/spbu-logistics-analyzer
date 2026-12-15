@@ -1,10 +1,10 @@
 import type { Bounds } from "./types";
-import type { GeoJsonObject, MultiPolygon, Polygon } from "geojson";
+import type { FeatureCollection, GeoJsonObject, MultiPolygon, Polygon } from "geojson";
 import { normalizeArea } from "@/lib/geo";
 
 
 export type Place = {
-    id: number,
+    id: number | string,
     name: string,
     bounds: Bounds,
     geometry: GeoJsonObject
@@ -17,7 +17,34 @@ type NominatimItem = {
     geojson?: GeoJsonObject
 }
 
+let regions: Promise<FeatureCollection> | undefined
+
+export function loadMapRegions() {
+    regions ??= fetch('/regions.geojson')
+        .then((response) => {
+            if (!response.ok) throw new Error('Не удалось загрузить контуры регионов')
+            return response.json() as Promise<FeatureCollection>
+        })
+        .catch(error => {
+            regions = undefined
+            throw error
+        })
+    return regions
+}
+
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<Place[]> {
+    const map = await loadMapRegions().catch(() => null)
+    signal?.throwIfAborted()
+    const matches: Place[] = []
+    for (const feature of map?.features ?? []) {
+        const name = feature.properties?.name_ru
+        if (typeof name !== 'string' || name.toLowerCase() !== query.trim().toLowerCase()) continue
+        const geometry = feature.geometry
+        if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') continue
+        matches.push({ id: feature.id ?? name, name, ...normalizeArea(geometry) })
+    }
+    if (matches.length) return matches
+
     const url = new URL('https://nominatim.openstreetmap.org/search')
     url.searchParams.set('q', query)
     url.searchParams.set('format', 'jsonv2')

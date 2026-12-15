@@ -10,7 +10,7 @@ import (
 )
 
 // Increase when a routing change requires rebuilding cached graphs.
-const currentGraphBuildVersion = 3
+const currentGraphBuildVersion = 6
 
 func (p *Repository) RequestBuild(ctx context.Context, regionID string) (logistics_service.BuildResult, error) {
 
@@ -47,5 +47,14 @@ func (p *Repository) RequestBuild(ctx context.Context, regionID string) (logisti
 		return logistics_service.BuildResult{}, err
 	}
 
-	return result, tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return logistics_service.BuildResult{}, err
+	}
+	if result.JobID != "" {
+		select {
+		case p.jobsReady <- struct{}{}:
+		default:
+		}
+	}
+	return result, nil
 }

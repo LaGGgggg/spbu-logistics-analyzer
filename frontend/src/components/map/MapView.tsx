@@ -1,5 +1,5 @@
 import 'leaflet/dist/leaflet.css'
-import type { LatLngTuple } from 'leaflet'
+import { selectedPaths } from '@/lib/mapRoutes'
 import type { FeatureCollection, GeoJsonObject, Geometry } from 'geojson'
 import { MapContainer, TileLayer, GeoJSON, ScaleControl, Rectangle, Pane, Polyline } from 'react-leaflet'
 import { FitToRegion } from './FitToRegion'
@@ -36,6 +36,7 @@ type MapViewProps = {
     graph?: LogisticsGraph | null
     nodes?: LogisticsNode[]
     edges?: LogisticsEdge[]
+    routeFitKey?: number
     routeEdges?: LogisticsEdge[]
     routePicking?: RouteEndpoint | null
     onCancelRoutePicking?: () => void
@@ -54,6 +55,7 @@ export function MapView({
     graph,
     nodes = [],
     edges = [],
+    routeFitKey,
     routeEdges = [],
     routePicking = null,
     onCancelRoutePicking,
@@ -71,10 +73,7 @@ export function MapView({
         features: regions.map((r) => ({ type: 'Feature', properties: {}, geometry: r.geometry as Geometry })),
     }), [regions])
 
-    const routePaths = useMemo(() => routeEdges.map(({ id, geometry }) => ({
-        id,
-        positions: geometry.map(({ latitude, longitude }): LatLngTuple => [latitude, longitude]),
-    })), [routeEdges])
+    const routePaths = useMemo(() => selectedPaths(routeEdges), [routeEdges])
 
     return (
         <MapContainer
@@ -107,14 +106,15 @@ export function MapView({
                 />
             )}
 
-            {graph && <FitToNodes nodes={graph.nodes} />}
-            {routePaths.length > 0 && <FitToRoute paths={routePaths} />}
+            {graph && !routePaths.length && <FitToNodes nodes={graph.nodes} />}
+            {routePaths.length > 0 && <FitToRoute key={routeFitKey} paths={routePaths} />}
             <Pane name="graph" style={{ zIndex: 450 }}>
                 <GraphEdges edges={edges} />
                 {routePaths.map(({ id, positions }) => (
                     <Polyline
                         key={`casing:${id}`}
                         positions={positions}
+                        smoothFactor={0}
                         pathOptions={{ color: 'var(--card)', weight: 8 }}
                         interactive={false}
                     />
@@ -123,6 +123,7 @@ export function MapView({
                     <Polyline
                         key={`route:${id}`}
                         positions={positions}
+                        smoothFactor={0}
                         pathOptions={{ color: 'var(--map-route)', weight: 4 }}
                         interactive={false}
                     />
@@ -141,7 +142,7 @@ export function MapView({
                         : { color: 'var(--map-boundary)', weight: 2, fillOpacity: 0.08 }}
                 />
             ))}
-            {regions.length > 0 && <FitToRegion geometry={regionsArea} />}
+            {regions.length > 0 && !routePaths.length && <FitToRegion geometry={regionsArea} />}
 
 
             {drawMode && (

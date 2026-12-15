@@ -1,0 +1,10 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "609457925"}], "name": "Помары", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 251606)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "652436214"}], "name": "Волжск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 251502)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "701023473"}], "name": "Шелангер", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 251803)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "701023510"}], "name": "Сурок", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 252100)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "701023522"}], "name": "Суслонгер", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 251907)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2005158460"}], "name": "Йошкар-Ола", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 252401)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2021567590"}], "name": "Кундыш", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 252007)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "5171508722"}], "name": "Нолька", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 252505)"}
+]

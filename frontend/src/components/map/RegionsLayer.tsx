@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { GeoJSON } from 'react-leaflet'
 import type { FeatureCollection, MultiPolygon, Polygon as GeoPolygon } from 'geojson'
 import type { GeoJSON as LeafletGeoJSON, Layer, LeafletMouseEvent, Polygon, PathOptions } from 'leaflet'
-import type { Place } from '@/api/geocode'
+import { loadMapRegions, type Place } from '@/api/geocode'
 import { normalizeArea } from '@/lib/geo'
 
 const BASE: PathOptions = { color: '#736d64', weight: 0.8, fillOpacity: 0, opacity: 0.5 }
@@ -35,12 +35,11 @@ export function RegionsLayer({ active, hoverFill = true, lockedIds = NO_LOCKED, 
     }, [active, hoverFill, lockedIds, onSelect])
 
     useEffect(() => {
-        const controller = new AbortController()
-        fetch('/regions.geojson', { signal: controller.signal })
-            .then((r) => r.json() as Promise<FeatureCollection>)
-            .then(setData)
+        let active = true
+        loadMapRegions()
+            .then(data => { if (active) setData(data) })
             .catch(() => { })
-        return () => controller.abort()
+        return () => { active = false }
     }, [])
 
 

@@ -15,12 +15,12 @@ const sampleRegionId = 'starter'
 const terminals: LogisticsNode[] = [
     {
         id: 'coastal', name: 'Береговой терминал', kind: 'freight_terminal',
-        region_id: sampleRegionId, coordinates: { latitude: 59.69, longitude: 28.44 },
+        region_id: sampleRegionId, coordinates: { latitude: 59.6936, longitude: 28.424 },
         modes: ['rail', 'sea'], external_ids: null,
     },
     {
         id: 'transfer', name: 'Порт Перевалочный', kind: 'port',
-        region_id: sampleRegionId, coordinates: { latitude: 59.92, longitude: 30.19 },
+        region_id: sampleRegionId, coordinates: { latitude: 59.9116, longitude: 30.2346 },
         modes: ['sea', 'river', 'rail'], external_ids: null,
     },
     {
@@ -46,7 +46,16 @@ export const starterGraph: LogisticsGraph = {
             { latitude: 59.52, longitude: 29.04 }, { latitude: 59.64, longitude: 30.25 },
         ]),
         sampleLeg('sample-sea', coastal, transfer, 'sea', 110, [
-            { latitude: 59.88, longitude: 28.76 }, { latitude: 60.02, longitude: 29.51 },
+            // Simplified eastbound fairway from configs/data/gulf-routes.json (© OpenStreetMap contributors).
+            { latitude: 59.7155, longitude: 28.4223 }, { latitude: 59.734, longitude: 28.4223 },
+            { latitude: 59.7465, longitude: 28.414 }, { latitude: 59.7597, longitude: 28.4021 },
+            { latitude: 59.8447, longitude: 28.443 }, { latitude: 59.9377, longitude: 28.5818 },
+            { latitude: 60.0306, longitude: 28.6145 }, { latitude: 60.0362, longitude: 28.6416 },
+            { latitude: 60.0267, longitude: 29.1686 }, { latitude: 60.031, longitude: 29.205 },
+            { latitude: 60.025, longitude: 29.495 }, { latitude: 59.98, longitude: 29.7608 },
+            { latitude: 59.9592, longitude: 29.8141 }, { latitude: 59.8864, longitude: 30.1743 },
+            { latitude: 59.8861, longitude: 30.1827 }, { latitude: 59.8894, longitude: 30.2035 },
+            { latitude: 59.8968, longitude: 30.2154 },
         ]),
         sampleLeg('sample-river', transfer, inland, 'river', 58, [
             { latitude: 59.92, longitude: 30.38 }, { latitude: 59.80, longitude: 30.63 },

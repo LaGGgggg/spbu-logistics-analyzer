@@ -1,0 +1,17 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "1302061743"}], "name": "Владимировская Пристань", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 616305)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1829603812"}], "name": "Аксарайская-II", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 617007)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1829622871"}], "name": "Правый Берег", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 616502)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1829622875"}], "name": "Трусово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 616409)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1829629691"}], "name": "Зензели", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 541700)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1829641113"}], "name": "Порт Оля", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 614403)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1829641156"}], "name": "Яндыки", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 541503)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1945921229"}], "name": "Сероглазово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 617702)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1945931624"}], "name": "Линейная", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 541607)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2011442754"}], "name": "Капустин Яр", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 616108)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2309405029"}], "name": "Ашулук", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 617806)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2449182782"}], "name": "Новолесная", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 616606)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2492699084"}], "name": "Нижний Баскунчак", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 618300)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4074554092"}], "name": "Верхний Баскунчак", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 618207)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4076132470"}], "name": "Кутум", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 616706)"}
+]

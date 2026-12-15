@@ -1,0 +1,17 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "287661723"}], "name": "Избербаш", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 543903)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "353089102"}], "name": "Инчхе", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 544003)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "992340094"}], "name": "Манас", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 543706)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1127196032"}], "name": "Дербент", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 544501)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1381384137"}], "name": "Белиджи", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 544709)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1381384138"}], "name": "Дагестанские Огни", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 544408)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1397171778"}], "name": "Самур", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 544802)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1397174927"}], "name": "Мамед-Кала", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 544304)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1828266151"}], "name": "Шамхал", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 543000)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2013008123"}], "name": "Кизляр", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 542205)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3046427944"}], "name": "Хасав-Юрт", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 542703)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3427461904"}], "name": "Герменчик", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 543208)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3713954204"}], "name": "Тарки", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 543509)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4074554098"}], "name": "Кизилюрт", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 542807)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "6464232789"}], "name": "Кочубей", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 542008)"}
+]

@@ -1,0 +1,20 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "277081849"}], "name": "Приамурская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 970209)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "647995726"}], "name": "Биракан", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 962005)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "647999068"}], "name": "Бира", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 962503)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "648752779"}], "name": "Кульдур", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 918106)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1306430209"}], "name": "Биробиджан-2", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 963008)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1312719842"}], "name": "Покровка-Пристань", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 970800)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1314765447"}], "name": "Ин", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 963402)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1323445381"}], "name": "Волочаевка II", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 963807)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1323475049"}], "name": "Волочаевка I", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 963506)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1435273754"}], "name": "Унгун", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 963101)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1528107117"}], "name": "Тёплое Озеро", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 962109)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3218472693"}], "name": "Ядрин", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 961303)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3965162834"}], "name": "Николаевка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 970105)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4015690040"}], "name": "Известковая", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 961604)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4015690046"}], "name": "Облучье", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 961407)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4017821449"}], "name": "Аур", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 963309)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4017821466"}], "name": "Известковый Завод", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 962202)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4658626851"}], "name": "Бирофельд", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 962908)"}
+]

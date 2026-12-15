@@ -24,5 +24,23 @@
     "name": "Новгородская область",
     "source_id": "northwestern",
     "bounds": {"west": 29.61, "south": 56.9, "east": 36.24, "north": 59.44}
+  },
+  {
+    "id": "khmao",
+    "geometry_file": "data/regions/khmao.geojson",
+    "name": "Ханты-Мансийский автономный округ — Югра",
+    "bounds": {"west": 59.223, "south": 58.589, "east": 85.974, "north": 65.717}
+  },
+  {
+    "id": "tyumen",
+    "geometry_file": "data/regions/tyumen.geojson",
+    "name": "Тюменская область",
+    "bounds": {"west": 64.829, "south": 55.133, "east": 75.159, "north": 59.989}
+  },
+  {
+    "id": "komi",
+    "geometry_file": "data/regions/komi.geojson",
+    "name": "Республика Коми",
+    "bounds": {"west": 45.427, "south": 59.209, "east": 66.206, "north": 68.43}
   }
 ]

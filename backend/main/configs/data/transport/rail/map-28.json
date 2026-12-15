@@ -1,0 +1,19 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "474361254"}], "name": "Шадринск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 827805)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "474362236"}], "name": "Кособродск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 828107)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "474362379"}], "name": "Иковка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 828200)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "474363546"}], "name": "Лещёво-Замараево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 827706)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "474363702"}], "name": "Катайск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 827509)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1270761876"}], "name": "Щучье", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 829400)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1417908994"}], "name": "Юргамыш", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 829106)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2165643094"}], "name": "Зауралье", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 827208)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3112555627"}], "name": "Каясан", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 829504)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3207783161"}], "name": "Пьянково", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 826506)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3623471985"}], "name": "Введенское", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 828906)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3803843501"}], "name": "Далматово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 827602)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3991184647"}], "name": "Каргаполье", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 827903)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4796210699"}], "name": "Курган", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 828501)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4796371692"}], "name": "Шумиха", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 829307)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4796371694"}], "name": "Мишкино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 829203)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "7918879633"}], "name": "Макушино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 826600)"}
+]

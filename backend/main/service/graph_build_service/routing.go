@@ -10,50 +10,42 @@ import (
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
 
-type arc struct {
-	to       string
-	distance float64
-	source   string
-}
-
-type network struct {
-	points map[string]logistics.Coordinates
-	arcs   map[string][]arc
-}
-
 type entry struct {
-	id       string
+	id       int
 	distance float64
 }
 
-type queue []entry
+type queue struct {
+	items  []entry
+	points []logistics.TrackPoint
+}
 
 func (q queue) Len() int {
-	return len(q)
+	return len(q.items)
 }
 
 func (q queue) Less(i, j int) bool {
 
-	if q[i].distance == q[j].distance {
-		return q[i].id < q[j].id
+	if q.items[i].distance == q.items[j].distance {
+		return q.points[q.items[i].id].ID < q.points[q.items[j].id].ID
 	}
 
-	return q[i].distance < q[j].distance
+	return q.items[i].distance < q.items[j].distance
 }
 
 func (q queue) Swap(i, j int) {
-	q[i], q[j] = q[j], q[i]
+	q.items[i], q.items[j] = q.items[j], q.items[i]
 }
 
 func (q *queue) Push(x any) {
-	*q = append(*q, x.(entry))
+	q.items = append(q.items, x.(entry))
 }
 
 func (q *queue) Pop() any {
 
-	old := *q
+	old := q.items
 	x := old[len(old)-1]
-	*q = old[:len(old)-1]
+	q.items = old[:len(old)-1]
 
 	return x
 }
@@ -89,56 +81,10 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 				return err
 			}
 		}
-		n := network{points: map[string]logistics.Coordinates{}, arcs: map[string][]arc{}}
-		undirected := map[string][]arc{}
-
-		for _, track := range modeTracks {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-
-			if track.Mode != mode {
-				continue
-			}
-
-			if len(track.Points) < 2 {
-				return fmt.Errorf("track %s has fewer than two points", track.ID)
-			}
-
-			for i, point := range track.Points {
-				if point.ID == "" {
-					return fmt.Errorf("track point without identity")
-				}
-
-				if err := point.Coordinates.Validate(); err != nil {
-					return err
-				}
-
-				if old, ok := n.points[point.ID]; ok && old != point.Coordinates {
-					return fmt.Errorf("conflicting track point %s", point.ID)
-				}
-
-				n.points[point.ID] = point.Coordinates
-
-				if i == 0 {
-					continue
-				}
-
-				a, b := track.Points[i-1], point
-				d := distance(a.Coordinates, b.Coordinates)
-				n.arcs[a.ID] = append(n.arcs[a.ID], arc{b.ID, d, track.ID})
-
-				if !track.OneWay {
-					n.arcs[b.ID] = append(n.arcs[b.ID], arc{a.ID, d, track.ID})
-				}
-
-				if !water {
-					undirected[a.ID] = append(undirected[a.ID], arc{b.ID, d, track.ID})
-					undirected[b.ID] = append(undirected[b.ID], arc{a.ID, d, track.ID})
-				}
-			}
+		n, err := buildNetwork(ctx, modeTracks, mode)
+		if err != nil {
+			return err
 		}
-
 		if water {
 			if err := connectWater(ctx, g, n, mode, waterSnaps); err != nil {
 				return err
@@ -146,24 +92,16 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 			continue
 		}
 
-		anchors := map[string][]int{}
-		snaps := map[int]string{}
-		spatialPoints := make([]spatialPoint, 0, len(n.points))
-
-		for id, c := range n.points {
-			spatialPoints = append(spatialPoints, spatialPoint{id: id, xyz: xyz(c)})
+		anchors := map[int][]int{}
+		snaps := make([]int, len(g.Nodes))
+		index := newSnapIndex(g.Nodes, mode, policy.MaximumSnapKM)
+		for _, p := range n.points[1:] {
+			index.consider(p.ID, p.Coordinates)
 		}
-
-		index := newSpatialIndex(spatialPoints, 0)
-
-		for i, node := range g.Nodes {
-			if !slices.Contains(node.Modes, mode) {
-				continue
-			}
-
-			best := index.nearest(node.Coordinates, policy.MaximumSnapKM)
-
-			if best == "" {
+		for _, a := range index.attachments {
+			i, best := a.node, n.ids[a.point]
+			node := g.Nodes[i]
+			if best == 0 {
 				g.Coverage.UnroutedNodeModes = append(g.Coverage.UnroutedNodeModes, node.ID+":"+string(mode))
 				continue
 			}
@@ -174,25 +112,29 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 
 		for point, attached := range anchors {
 			if len(attached) > 1 {
-				g.Coverage.Warnings = append(g.Coverage.Warnings, "Several facilities share network attachment "+point+"; no artificial edge added")
+				g.Coverage.Warnings = append(g.Coverage.Warnings, "Several facilities share network attachment "+n.points[point].ID+"; no artificial edge added")
 			}
 		}
 
-		labels := partition(undirected, anchors)
+		if len(anchors) < 2 {
+			continue
+		}
+		labels, err := n.partition(ctx, anchors)
+		if err != nil {
+			return err
+		}
 
 		pairs := map[[2]int]bool{}
 
-		for from, arcs := range undirected {
-			i, ok := labels[from]
-
-			if !ok {
+		for from, arcs := range n.arcs {
+			i := labels[from]
+			if i < 0 {
 				continue
 			}
 
 			for _, a := range arcs {
-				j, ok := labels[a.to]
-
-				if !ok || i == j {
+				j := labels[a.to]
+				if j < 0 || i == j {
 					continue
 				}
 
@@ -220,13 +162,20 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 			return a[1] - b[1]
 		})
 
+		search := railSearch{
+			prev:     make([]int, len(n.points)),
+			source:   make([]string, len(n.points)),
+			distance: make([]float64, len(n.points)),
+			seen:     make([]int, len(n.points)),
+			pending:  queue{points: n.points},
+		}
 		for _, pair := range ordered {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
 
 			for _, dir := range [][2]int{{pair[0], pair[1]}, {pair[1], pair[0]}} {
-				d, path, routeSources, ok := n.route(dir[0], dir[1], labels, snaps)
+				d, path, routeSources, ok := search.route(ctx, n, dir[0], dir[1], labels, snaps)
 
 				if !ok {
 					continue
@@ -241,118 +190,92 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 		}
 	}
 
-	return nil
+	return ctx.Err()
 }
 
-func partition(undirected map[string][]arc, anchors map[string][]int) map[string]int {
-
-	labels := map[string]int{}
-	dist := map[string]float64{}
-	visited := map[string]bool{}
-	q := &queue{}
-
-	for point, attached := range anchors {
-		dist[point] = 0
-		labels[point] = attached[0]
-		*q = append(*q, entry{point, 0})
+func (n network) partition(ctx context.Context, anchors map[int][]int) ([]int, error) {
+	labels := make([]int, len(n.points))
+	for i := range labels {
+		labels[i] = -1
 	}
-
+	dist := make([]float64, len(n.points))
+	visited := make([]bool, len(n.points))
+	q := &queue{points: n.points}
+	for point, attached := range anchors {
+		labels[point] = attached[0]
+		q.items = append(q.items, entry{point, 0})
+	}
 	heap.Init(q)
-
 	for q.Len() > 0 {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		cur := heap.Pop(q).(entry)
-
 		if visited[cur.id] {
 			continue
 		}
-
 		visited[cur.id] = true
-
-		for _, a := range undirected[cur.id] {
-			candidate := cur.distance + a.distance
-			old, exists := dist[a.to]
-			closer := !exists || candidate < old
-
-			if !closer && candidate == old && labels[cur.id] < labels[a.to] {
-				closer = true
-			}
-
-			if !closer || visited[a.to] {
+		for _, a := range n.arcs[cur.id] {
+			if visited[a.to] {
 				continue
 			}
-
-			dist[a.to] = candidate
-			labels[a.to] = labels[cur.id]
-			heap.Push(q, entry{a.to, candidate})
+			d := cur.distance + a.distance
+			if labels[a.to] < 0 || d < dist[a.to] || d == dist[a.to] && labels[cur.id] < labels[a.to] {
+				dist[a.to], labels[a.to] = d, labels[cur.id]
+				heap.Push(q, entry{a.to, d})
+			}
 		}
 	}
-
-	return labels
+	return labels, nil
 }
 
-func (n network) route(from, to int, labels map[string]int, snaps map[int]string) (float64, []logistics.Coordinates, []string, bool) {
+// The same buffers serve all neighbouring pairs. A search only reads
+// distances marked with its generation, so clearing the whole network
+// between two short local routes is unnecessary.
+type railSearch struct {
+	prev, seen []int
+	distance   []float64
+	source     []string
+	generation int
+	pending    queue
+}
 
+func (s *railSearch) route(ctx context.Context, n network, from, to int, labels, snaps []int) (float64, []logistics.Coordinates, []string, bool) {
 	start, target := snaps[from], snaps[to]
-
-	if start == "" || target == "" || start == target {
-		return 0, nil, nil, false
-	}
-
-	dist := map[string]float64{start: 0}
-	prev := map[string]string{}
-	sources := map[string]string{}
-	visited := map[string]bool{}
-	q := &queue{{start, 0}}
-	heap.Init(q)
-
-	for q.Len() > 0 {
+	s.generation++
+	s.seen[start], s.distance[start] = s.generation, 0
+	q := &s.pending
+	q.items = append(q.items[:0], entry{start, 0})
+	for q.Len() > 0 && ctx.Err() == nil {
 		cur := heap.Pop(q).(entry)
-
-		if visited[cur.id] {
+		if cur.distance != s.distance[cur.id] {
 			continue
 		}
-
-		visited[cur.id] = true
-
 		if cur.id == target {
-			path := []logistics.Coordinates{}
-			routeSources := []string{}
-
-			for at := target; ; at = prev[at] {
-				path = append(path, n.points[at])
-
+			var path []logistics.Coordinates
+			var sources []string
+			for at := target; ; at = s.prev[at] {
+				path = append(path, n.points[at].Coordinates)
 				if at == start {
 					break
 				}
-
-				routeSources = append(routeSources, sources[at])
+				sources = append(sources, s.source[at])
 			}
-
 			slices.Reverse(path)
-			slices.Sort(routeSources)
-			routeSources = slices.Compact(routeSources)
-
-			return cur.distance, path, routeSources, true
+			slices.Sort(sources)
+			return cur.distance, path, slices.Compact(sources), true
 		}
-
 		for _, a := range n.arcs[cur.id] {
-			label, ok := labels[a.to]
-
-			if !ok || (label != from && label != to) {
+			if a.blocked || (labels[a.to] != from && labels[a.to] != to) {
 				continue
 			}
-
-			candidate := cur.distance + a.distance
-			old, exists := dist[a.to]
-
-			if !exists || candidate < old {
-				dist[a.to] = candidate
-				prev[a.to] = cur.id
-				sources[a.to] = a.source
-				heap.Push(q, entry{a.to, candidate})
+			d := cur.distance + a.distance
+			if s.seen[a.to] != s.generation || d < s.distance[a.to] {
+				s.seen[a.to], s.distance[a.to] = s.generation, d
+				s.prev[a.to], s.source[a.to] = cur.id, a.source
+				heap.Push(q, entry{a.to, d})
 			}
 		}
 	}
-
 	return 0, nil, nil, false
 }

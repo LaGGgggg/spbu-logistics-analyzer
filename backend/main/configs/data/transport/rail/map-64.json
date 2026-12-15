@@ -1,0 +1,17 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "986213658"}], "name": "Торбеево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 640605)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1862117505"}], "name": "Атяшево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 247309)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2005493375"}], "name": "Чамзинка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 247102)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2005500361"}], "name": "Ардатов", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 247403)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2012751840"}], "name": "Новые Полянки", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 641400)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2808969174"}], "name": "Рузаевка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 640003)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3428102011"}], "name": "Воеводское", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 641701)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3428452831"}], "name": "Нуя", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 247206)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3428467154"}], "name": "Светотехника", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 247507)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3779242558"}], "name": "Токмово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 641006)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3779246047"}], "name": "Оброчное", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 246805)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3991184646"}], "name": "Кадошкино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 641101)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4070857535"}], "name": "Ковылкино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 640906)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "6479088781"}], "name": "Потьма", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 640501)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "6486473686"}], "name": "Зубова Поляна", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 640408)"}
+]

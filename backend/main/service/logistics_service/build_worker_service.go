@@ -16,6 +16,7 @@ type WorkerService struct {
 	Repository   Repository
 	Builder      graph_build_service.Builder
 	Workers      int
+	JobsReady    <-chan struct{}
 	PollInterval time.Duration
 	BuildTimeout time.Duration
 
@@ -100,6 +101,7 @@ func (m *WorkerService) Run(ctx context.Context) error {
 				select {
 				case <-ctx.Done():
 					return
+				case <-m.JobsReady:
 				case <-ticker.C:
 				}
 			}
@@ -171,6 +173,8 @@ func (m *WorkerService) execute(ctx context.Context, job Job, region logistics.R
 		switch {
 		case errors.Is(err, context.DeadlineExceeded) || errors.Is(buildCtx.Err(), context.DeadlineExceeded):
 			message = "Построение превысило время ожидания. Попробуйте выбрать меньшую область."
+		case errors.Is(err, ErrOverpassUnavailable):
+			message = "Не удалось получить данные от Overpass. Выберите готовый регион, уменьшите область или повторите попытку позже."
 		case errors.Is(err, graph_build_service.ErrNoFreightFacilities):
 			message = "В выбранной области нет узлов, подходящих под фильтры. Выберите другую область или снизьте степень оптимизации."
 		}
