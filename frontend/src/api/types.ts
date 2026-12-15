@@ -62,6 +62,7 @@ export type Coverage = {
 }
 
 export type Job = {
+    updated_at?: string
     id: string
     status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled'
     graph_id?: string

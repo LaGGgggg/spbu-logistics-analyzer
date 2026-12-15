@@ -19,6 +19,7 @@ type WorkerService struct {
 	JobsReady    <-chan struct{}
 	PollInterval time.Duration
 	BuildTimeout time.Duration
+	JobNotifier  JobNotifier
 
 	activeMu sync.Mutex
 	active   map[string]context.CancelFunc
@@ -84,6 +85,7 @@ func (m *WorkerService) Run(ctx context.Context) error {
 				job, region, err := m.Repository.Claim(ctx)
 
 				if err == nil {
+					m.notifyJobChanged(job.ID)
 					if err := m.execute(ctx, job, region); err != nil {
 						failures <- err
 						cancel()
@@ -191,7 +193,14 @@ func (m *WorkerService) execute(ctx context.Context, job Job, region logistics.R
 		return fmt.Errorf("persist build outcome for %s: %w", job.ID, err)
 	}
 
+	m.notifyJobChanged(job.ID)
 	return nil
+}
+
+func (m *WorkerService) notifyJobChanged(id string) {
+	if m.JobNotifier != nil {
+		m.JobNotifier.NotifyJobChanged(id)
+	}
 }
 
 func safeBuild(ctx context.Context, builder graph_build_service.Builder, region logistics.Region) (result logistics.LogisticsGraph, err error) {

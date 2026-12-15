@@ -23,9 +23,13 @@ function sleep(ms: number, signal: AbortSignal) {
 }
 
 async function waitForJob(jobId: string, signal: AbortSignal): Promise<Job> {
+    let after: string | undefined
     for (let i = 0; ; i++) {
-        await sleep(i === 0 ? 100 : i < 12 ? QUICK_POLL_INTERVAL : POLL_INTERVAL, signal)
-        const { data: job } = await apiClient.get<Job>(`/jobs/${jobId}`, { signal })
+        if (!after) await sleep(i === 0 ? 100 : i < 12 ? QUICK_POLL_INTERVAL : POLL_INTERVAL, signal)
+        const { data: job } = await apiClient.get<Job>(`/jobs/${jobId}`, {
+            signal, params: after ? { after, wait: 5 } : undefined,
+        })
+        after = job.updated_at
         if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') return job
     }
 }

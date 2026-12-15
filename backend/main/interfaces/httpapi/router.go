@@ -136,17 +136,7 @@ func NewRouter(service logistics_service.Queries, auth AuthQueries, options Auth
 			c.JSON(http.StatusAccepted, result)
 		}
 	})
-	router.GET("/api/jobs/:id", func(c *gin.Context) {
-		job, err := service.GetJob(c.Request.Context(), c.Param("id"))
-
-		if err != nil {
-			respondError(c, err)
-
-			return
-		}
-
-		c.JSON(http.StatusOK, job)
-	})
+	router.GET("/api/jobs/:id", jobStatus(service))
 	router.POST("/api/jobs/:id/cancel", requireAuth, func(c *gin.Context) {
 		job, err := service.CancelJob(c.Request.Context(), c.Param("id"))
 

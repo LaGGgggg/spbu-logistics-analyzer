@@ -3,6 +3,7 @@ package logistics_service
 import (
 	"context"
 	"strings"
+	"sync"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
@@ -11,6 +12,8 @@ type Service struct {
 	repository Repository
 	areas      AreaResolver
 	canceller  ActiveBuildCanceller
+	updatesMu  sync.Mutex
+	updates    map[string]map[chan struct{}]struct{}
 }
 
 func NewService(repository Repository, resolvers ...AreaResolver) *Service {
@@ -69,6 +72,7 @@ func (s *Service) CancelJob(ctx context.Context, id string) (Job, error) {
 		return Job{}, err
 	}
 
+	s.NotifyJobChanged(job.ID)
 	if s.canceller != nil {
 		s.canceller.CancelBuild(job.ID)
 	}

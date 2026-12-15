@@ -317,6 +317,19 @@ paths:
         не означает, что серверная задача завершилась ошибкой.
       parameters:
         - $ref: '#/components/parameters/ResourceId'
+        - name: after
+          in: query
+          description: Время обновления из предыдущего ответа
+          schema:
+            type: string
+            format: date-time
+        - name: wait
+          in: query
+          description: Сколько секунд ждать обновления при заданном after
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 5
       responses:
         '200':
           description: Текущее состояние задачи

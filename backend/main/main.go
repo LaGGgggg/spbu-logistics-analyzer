@@ -98,6 +98,7 @@ func run() error {
 		BuildTimeout: cfg.BuildTimeout,
 	}
 	service := logistics_service.NewService(repository, source)
+	manager.JobNotifier = service
 	service.SetActiveBuildCanceller(manager)
 	auth := auth_service.NewService(repository)
 	workerDone := make(chan error, 1)

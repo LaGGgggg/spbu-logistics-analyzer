@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/account"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
@@ -51,6 +52,10 @@ func (q *queries) RequestAreaBuild(_ context.Context, b logistics.Bounds, _ *int
 	}
 
 	return logistics_service.BuildResult{JobID: "area-job", Region: &logistics.Region{ID: "area-test", Bounds: b}}, nil
+}
+
+func (q *queries) WaitJob(ctx context.Context, id string, _ time.Time, _ time.Duration) (logistics_service.Job, error) {
+	return q.GetJob(ctx, id)
 }
 
 func (q *queries) GetJob(context.Context, string) (logistics_service.Job, error) {
