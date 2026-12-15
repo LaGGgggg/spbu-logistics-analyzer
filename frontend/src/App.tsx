@@ -19,7 +19,8 @@ import { AuthPage } from './auth/AuthPage';
 import { LogoutDialog } from './auth/LogoutDialog'
 import { compareRoutes, type RouteEndpoint, type RouteProfile } from './lib/routePlanner'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
-import { starterGraph, type StarterScenario } from './lib/starterScenarios'
+import { WorkspaceTour } from './components/layout/WorkspaceTour'
+import { tourSteps } from './lib/tourSteps'
 import { MapPinned, Milestone } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { LinkComparison } from './components/route/LinkComparison'
@@ -41,7 +42,9 @@ function App() {
   const [bbox, setBBox] = useState<BBox | null>(null)
   const [drawMode, setDrawMode] = useState(false)
   const [graph, setGraph] = useState<LogisticsGraph | null>(null)
-  const [starter, setStarter] = useState<{ scenario: StarterScenario; version: number } | null>(null)
+  const [tourIndex, setTourIndex] = useState<number | null>(null)
+  const step = tourIndex === null ? null : tourSteps[tourIndex]
+  const demo = step?.scenario
   const [building, setBuilding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -192,7 +195,6 @@ function App() {
       const graphId = await buildGraph(selection, optimization, controller.signal, (jobId) => { jobIdRef.current = jobId })
       const result = await getGraph(graphId, controller.signal)
       if (controller.signal.aborted) return
-      setStarter(null)
       setGraph(result)
       if ((result.regions?.length ?? 0) > 1) setRightTab('connections')
       else if (rightTab !== 'route') setRightTab('statistics')
@@ -231,30 +233,12 @@ function App() {
     handleCancelBuild()
     resetRoute()
     setGraph(null)
-    setStarter(null)
     setError(null)
     setSelectedNodeId(null)
     setBuiltOptimization(null)
     setSelectedConnectionId(null)
     setRightTab((tab) => tab === 'connections' ? 'statistics' : tab)
   }, [handleCancelBuild, resetRoute])
-
-  function openStarter(scenario: StarterScenario) {
-    setStarter(current => ({ scenario, version: (current?.version ?? 0) + 1 }))
-    setGraph(starterGraph)
-    setError(null)
-    setSelectedNodeId(null)
-    setFocusPoint(null)
-    setVisibleModes(new Set(MODES))
-    setHiddenKinds(new Set())
-    setShowEdges(true)
-    setStartId(scenario.startId)
-    setEndId(scenario.endId)
-    setRouteProfile(scenario.profile)
-    setRoutePicking(null)
-    setRightTab('route')
-    handleRightOpenChange(true)
-  }
 
   const handleDrawn = useCallback((b: BBox) => {
     resetResult()
@@ -382,7 +366,8 @@ function App() {
     if (node) setFocusPoint({ ...node.coordinates })
   }, [graph, handleSelectNode])
 
-  const handleAuthSuccess = useCallback((next: AuthUser) => {
+  const handleAuthSuccess = useCallback((next: AuthUser, mode: 'login' | 'register') => {
+    if (mode === 'register') setTourIndex(0)
     setUser(next)
     setAuthOpen(false)
   }, [])
@@ -438,22 +423,25 @@ function App() {
     handleRightOpenChange(true)
   }
 
+  const tourPanel = demo ? 'route' : 'build'
+  const visibleLeftPanel = focusedMap ? null : leftPanel
   const activeTool = rightOpen
     ? rightTab === 'route' || rightTab === 'connections' ? rightTab : 'statistics'
     : leftPanel ?? 'map'
 
   return (<>
     <AppLayout
-      focusedMap={focusedMap}
-      rightOpen={!focusedMap && rightOpen}
-      leftPanel={focusedMap ? null : leftPanel}
-      activeTool={comparing ? 'connections' : analyzing ? 'analysis' : pickingRegions ? 'map' : activeTool}
+      onTour={() => setTourIndex(0)}
+      focusedMap={!step && focusedMap}
+      rightOpen={step ? !!demo : !focusedMap && rightOpen}
+      leftPanel={step ? (demo ? null : 'build') : visibleLeftPanel}
+      activeTool={step ? tourPanel : comparing ? 'connections' : analyzing ? 'analysis' : pickingRegions ? 'map' : activeTool}
       hasGraph={!pickingRegions && !!graph}
       hasConnections={!pickingRegions && !!graph?.regions?.length}
       canRoute={!building && !drawMode && !pickingRegions}
       onToolSelect={handleToolSelect}
       onRightOpenChange={handleRightOpenChange}
-      header={<Header graphId={pickingRegions ? undefined : graph?.id} regionName={pickingRegions ? 'Выбор регионов' : regionName} example={!!starter} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
+      header={<Header graphId={pickingRegions ? undefined : graph?.id} regionName={pickingRegions ? 'Выбор регионов' : regionName} example={!!demo} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
       build={
         <BuildPanel
           bbox={activeBounds}
@@ -479,8 +467,6 @@ function App() {
           onTogglePreset={handleTogglePreset}
           onBuild={() => void handleBuild()}
           onCancelBuild={handleCancelBuild}
-          starterId={starter?.scenario.id}
-          onOpenStarter={!activeBounds && (!graph || starter) && !drawMode && !building ? openStarter : undefined}
         />
       }
       layers={graph && (
@@ -498,7 +484,7 @@ function App() {
       right={
         <RightPanel
           graph={graph}
-          starter={starter}
+          demo={demo}
           activeTab={rightTab}
           onTabChange={(tab) => { setRoutePicking(null); setRightTab(tab) }}
           selectedNodeId={selectedNodeId}
@@ -584,6 +570,7 @@ function App() {
         </div>
       )}
     </AppLayout>
+    {tourIndex !== null && <WorkspaceTour index={tourIndex} onChange={setTourIndex} />}
     {authOpen && <AuthPage onSuccess={handleAuthSuccess} onClose={closeAuth} />}
     <LogoutDialog
       open={logoutOpen}

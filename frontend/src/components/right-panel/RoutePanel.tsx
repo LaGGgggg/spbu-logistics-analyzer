@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowDownUp, MapPin, RotateCcw } from 'lucide-react'
 import type { LogisticsGraph, LogisticsNode } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MODE_LABEL } from '@/lib/modes'
 import {
-    facilityCodes, formatCarrierRequest, getRouteLegs, routeDistance, searchTerminals,
+    facilityCodes, getRouteLegs, routeDistance, searchTerminals,
     type RouteEndpoint, type RouteOption, type RouteProfile,
 } from '@/lib/routePlanner'
 import type { StarterScenario } from '@/lib/starterScenarios'
@@ -98,55 +98,21 @@ export function RoutePanel({
     onAssignEndpoint, onPickEndpoint, onChangeProfile, onSwap, onReset, onShowMap,
 }: RoutePanelProps) {
     const nodes = useMemo(() => new Map(graph.nodes.map((node) => [node.id, node])), [graph])
-    const [cargo, setCargo] = useState(scenario?.cargo ?? '')
-    const [copy, setCopy] = useState<{ text: string; done: boolean } | null>(null)
-    const heading = useRef<HTMLHeadingElement>(null)
-    useEffect(() => {
-        if (scenario) heading.current?.focus()
-    }, [scenario])
     const option = options.find(({ id }) => id === profile)
     const route = option?.route
     const legs = route ? getRouteLegs(route) : []
     const hasGroups = route?.nodeIds.some(id => (nodes.get(id)?.weight ?? 1) > 1)
-    const draft = option ? formatCarrierRequest(nodes, option, legs, cargo) : ''
-    const request = scenario && draft ? `Учебный пример с вымышленными терминалами\n\n${draft}` : draft
-    const quoteFirst = scenario?.id === 'quote'
-
     const start = startId ? nodes.get(startId) : undefined
     const end = endId ? nodes.get(endId) : undefined
     const isolated = [start, end].filter(node => node && !graph.edges.some(edge =>
         edge.from_node_id === node.id || edge.to_node_id === node.id))
 
-    async function copyRequest() {
-        if (!request) return
-        try {
-            await navigator.clipboard.writeText(request)
-            setCopy({ text: request, done: true })
-        } catch {
-            setCopy({ text: request, done: false })
-        }
-    }
-
-    const quote = route && (
-        <details open={quoteFirst || undefined} className="space-y-2 rounded-md border px-3 py-3 text-sm">
-            <summary className="cursor-pointer font-medium">Запрос ставки перевозчику</summary>
-            <label className="block text-xs text-muted-foreground">Груз и объём
-                <Input value={cargo} onChange={e => setCargo(e.target.value)} placeholder="Например, 2 контейнера с бумагой" className="mt-1 h-10" />
-            </label>
-            {(quoteFirst || (copy?.text === request && !copy.done)) && (
-                <textarea aria-label="Текст запроса" readOnly value={request} rows={5} className="w-full rounded-md border bg-card p-2 text-xs leading-4" />
-            )}
-            <Button variant="outline" onClick={() => void copyRequest()}>Скопировать запрос</Button>
-            {copy?.text === request && copy.done && <p role="status" className="text-xs text-muted-foreground">Запрос скопирован</p>}
-        </details>
-    )
-
     return (
         <section className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg leading-6 font-medium" ref={heading} tabIndex={scenario ? -1 : undefined}>{scenario?.title ?? 'План перевозки'}</h2>
+                <h2 className="text-lg leading-6 font-medium">{scenario?.title ?? 'План перевозки'}</h2>
                 <div className="flex shrink-0 gap-1">
-                    <Button size="icon" variant="ghost" disabled={disabled || !start || !end} onClick={onSwap}
+                    <Button size="icon" variant="ghost" disabled={disabled || !start || !end} data-tour={scenario && 'swap'} onClick={onSwap}
                         aria-label="Проверить обратное направление" title="Проверить обратное направление">
                         <ArrowDownUp aria-hidden="true" />
                     </Button>
@@ -163,9 +129,7 @@ export function RoutePanel({
                 </p>
             )}
 
-            {quoteFirst && quote}
-
-            <fieldset className="space-y-3" aria-label="Терминалы маршрута" disabled={disabled}>
+            <fieldset data-tour={scenario && 'terminals'} className="space-y-3" aria-label="Терминалы маршрута" disabled={disabled}>
                 <EndpointField key={`start:${startId ?? ''}`} endpoint="start" label="Отправление" nodes={graph.nodes}
                     node={start} otherId={endId} picking={picking === 'start'} onAssign={onAssignEndpoint} onPick={onPickEndpoint} />
                 <EndpointField key={`end:${endId ?? ''}`} endpoint="end" label="Назначение" nodes={graph.nodes}
@@ -175,7 +139,7 @@ export function RoutePanel({
             {options.length > 0 && (
                 <div className="space-y-2 border-t pt-3">
                     <h3 className="text-sm font-medium">Варианты перевозки</h3>
-                    <ul className="divide-y border-y">
+                    <ul data-tour={scenario && 'options'} className="divide-y border-y">
                         {options.map(candidate => {
                             const changes = candidate.route ? getRouteLegs(candidate.route).length - 1 : null
                             return (
@@ -234,10 +198,9 @@ export function RoutePanel({
                             </p>
                         )}
                     </div>
-                    {!quoteFirst && quote}
                     {!scenario && (
                         <p className="text-xs text-muted-foreground">
-                            Это предварительная оценка по графу. Ставку, срок и условия перевозки подтвердит перевозчик.
+                            Расстояния рассчитаны по графу транспортной сети и могут отличаться от фактических.
                         </p>
                     )}
                 </>

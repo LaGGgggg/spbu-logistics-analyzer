@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import type { RouteEndpoint } from '@/lib/routePlanner'
 import type { RegionConnection } from '@/lib/regionConnections'
 import { RegionConnectionsPanel } from './RegionConnectionsPanel'
-import type { StarterScenario } from '@/lib/starterScenarios'
+import { compareRoutes } from '@/lib/routePlanner'
+import { starterGraph, type StarterScenario } from '@/lib/starterScenarios'
 
 export type RightTab = "statistics" | "metrics" | "node" | "route" | "connections";
 
@@ -22,7 +23,7 @@ const TABS: { value: RightTab; label: string }[] = [
 
 type RightPanelProps = {
     graph: LogisticsGraph | null;
-    starter: { scenario: StarterScenario; version: number } | null
+    demo?: StarterScenario
     activeTab: RightTab;
     onTabChange: (tab: RightTab) => void;
     selectedNodeId: string | null;
@@ -39,7 +40,7 @@ type RightPanelProps = {
 
 export function RightPanel({
     graph,
-    starter,
+    demo,
     activeTab,
     onTabChange,
     selectedNodeId,
@@ -55,27 +56,34 @@ export function RightPanel({
 }: RightPanelProps) {
     const hasRegions = !!graph?.regions?.length
     const tabs = hasRegions ? [...TABS, { value: 'connections' as const, label: 'Связи' }]
-        : starter ? TABS.filter(({ value }) => value !== 'metrics') : TABS
+        : demo ? TABS.filter(({ value }) => value !== 'metrics') : TABS
     return (
         <div className="p-4">
-            <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : tabs.length} value={activeTab} onChange={onTabChange} />
+            <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : tabs.length} value={demo ? 'route' : activeTab} onChange={onTabChange} />
 
-            {activeTab === 'connections' && (graph?.regions?.length ?? 0) > 1 && (
+            {!demo && activeTab === 'connections' && (graph?.regions?.length ?? 0) > 1 && (
                 <Button className="mt-3 h-10 w-full" disabled={planner.disabled} onClick={onCompare}>
                     <Waypoints data-icon="inline-start" /> Сравнить связи на карте
                 </Button>
             )}
-            {graph && (
+            {(graph || demo) && (
                 <Button variant={activeTab === 'connections' ? 'outline' : 'default'} className="mt-3 h-9 w-full" disabled={planner.disabled} onClick={onOpenAnalysis}>
                     <Milestone data-icon="inline-start" /> Анализ маршрута
                 </Button>
             )}
-            <div key={activeTab} className="mt-4">
+            {demo && (
+                <div className="mt-4">
+                    <RoutePanel key={demo.id} {...planner} graph={starterGraph} scenario={demo}
+                        startId={demo.startId} endId={demo.endId} profile={demo.profile}
+                        options={compareRoutes(starterGraph, demo.startId, demo.endId)} picking={null} disabled={false} />
+                </div>
+            )}
+            <div key={activeTab} hidden={!!demo} className="mt-4">
                 {activeTab === "statistics" && <StatisticsPanel graph={graph} />}
                 {activeTab === "metrics" && <MetricsPanel graph={graph} onSelectNode={onSelectNode} />}
                 {activeTab === 'route' && (
                     graph ? (
-                        <RoutePanel key={starter?.version ?? graph.id} graph={graph} scenario={starter?.scenario} {...planner} />
+                        <RoutePanel key={graph.id} graph={graph} {...planner} />
                     ) : (
                         <section className="space-y-3">
                             <h2 className="font-semibold">План перевозки</h2>

@@ -1,5 +1,4 @@
 import type { LogisticsGraph, LogisticsNode, TransportMode } from '@/api/types'
-import { MODE_LABEL } from './modes'
 import { findShortestRoute, type GraphRoute, type RouteSegment } from './route'
 
 export type RouteEndpoint = 'start' | 'end'
@@ -43,42 +42,6 @@ export function facilityCodes(node: LogisticsNode): string[] {
         if (namespace === 'unlocode') return [`UN/LOCODE ${value}`]
         return []
     })
-}
-
-export function formatCarrierRequest(
-    nodes: ReadonlyMap<string, LogisticsNode>,
-    option: RouteOption,
-    legs: RouteLeg[],
-    cargo: string,
-): string {
-    if (!option.route) return ''
-
-    function terminal(id: string): string {
-        const node = nodes.get(id)
-        if (!node) return id
-        if ((node.weight ?? 1) > 1) return `${node.name} (группа объектов, терминал уточнить)`
-        const codes = facilityCodes(node)
-        return codes.length ? `${node.name} (${codes.join(', ')})` : node.name
-    }
-
-    const { nodeIds, distanceKm } = option.route
-    const lines = [
-        'Добрый день! Просьба подтвердить возможность перевозки и рассчитать ставку и срок.',
-        '',
-        `Отправление — ${terminal(nodeIds[0])}`,
-        `Назначение — ${terminal(nodeIds[nodeIds.length - 1])}`,
-    ]
-    if (cargo.trim()) lines.push(`Груз и объём — ${cargo.trim()}`)
-    lines.push(
-        `Вариант — ${option.label}`,
-        `Протяжённость по данным маршрута — ${routeDistance.format(distanceKm)} км`,
-        '',
-        ...legs.map((leg, i) => `${i + 1}. ${terminal(leg.fromNodeId)} → ${terminal(leg.toNodeId)} · ${MODE_LABEL[leg.mode]} · ${routeDistance.format(leg.distanceKm)} км`),
-    )
-    if (legs.length > 1) {
-        lines.push('', `Пункты смены транспорта для согласования — ${legs.slice(0, -1).map(({ toNodeId }) => terminal(toNodeId)).join(', ')}.`)
-    }
-    return lines.join('\n')
 }
 
 function searchKey(value: string) {

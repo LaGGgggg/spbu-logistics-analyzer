@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { ChartNoAxesColumnIncreasing, ChevronLeft, ChevronRight, Layers3, Milestone, Map, MapPinned, Route, Waypoints, type LucideIcon } from 'lucide-react'
+import { CircleHelp, ChartNoAxesColumnIncreasing, ChevronLeft, ChevronRight, Layers3, Milestone, Map, MapPinned, Route, Waypoints, type LucideIcon } from 'lucide-react'
 import './workspace.css'
 
 export type WorkspaceTool = 'map' | 'build' | 'layers' | 'statistics' | 'connections' | 'route' | 'analysis'
 
 const tools: { id: WorkspaceTool; label: string; icon: LucideIcon }[] = [
     { id: 'map', label: 'Карта сети', icon: Map },
-    { id: 'build', label: 'Примеры и территория', icon: MapPinned },
+    { id: 'build', label: 'Анализ территории', icon: MapPinned },
     { id: 'layers', label: 'Слои карты', icon: Layers3 },
     { id: 'statistics', label: 'Статистика', icon: ChartNoAxesColumnIncreasing },
     { id: 'connections', label: 'Связи регионов', icon: Waypoints },
@@ -26,6 +26,7 @@ type Props = {
     hasConnections: boolean
     focusedMap: boolean
     canRoute: boolean
+    onTour: () => void
     onToolSelect: (tool: WorkspaceTool) => void
     onRightOpenChange: (open: boolean) => void
     children: ReactNode
@@ -33,7 +34,7 @@ type Props = {
 
 export function AppLayout({
     header, build, layers, right, leftPanel, rightOpen, activeTool,
-    hasGraph, hasConnections, focusedMap, canRoute, onToolSelect, onRightOpenChange, children,
+    hasGraph, hasConnections, focusedMap, canRoute, onTour, onToolSelect, onRightOpenChange, children,
 }: Props) {
     return (
         <div className="workspace-shell">
@@ -47,7 +48,7 @@ export function AppLayout({
                     return (
                         <button
                             type="button"
-                            key={id}
+                            key={id} data-tour={id}
                             className={id === 'statistics' ? 'workspace-rail-button workspace-rail-divider' : 'workspace-rail-button'}
                             title={label}
                             aria-label={label}
@@ -59,6 +60,10 @@ export function AppLayout({
                         </button>
                     )
                 })}
+                <button type="button" className="workspace-rail-button mt-auto mb-3"
+                    title="Как пользоваться сервисом" aria-label="Как пользоваться сервисом" onClick={onTour}>
+                    <CircleHelp size={18} aria-hidden="true" />
+                </button>
             </nav>
 
             <div className="workspace-surface">

@@ -2,13 +2,12 @@ import type { Coordinates, LogisticsEdge, LogisticsGraph, LogisticsNode } from '
 import type { RouteProfile } from './routePlanner'
 
 type StarterScenario = {
-    id: 'compare' | 'return' | 'quote'
+    id: 'compare' | 'return'
     title: string
     description: string
     startId: string
     endId: string
     profile: RouteProfile
-    cargo?: string
 }
 
 const sampleRegionId = 'starter'
@@ -82,11 +81,6 @@ export const starterScenarios: StarterScenario[] = [
         id: 'return', title: 'Проверить обратный рейс',
         description: 'Узнайте, каким транспортом можно вернуться.',
         startId: inland.id, endId: coastal.id, profile: 'rail',
-    },
-    {
-        id: 'quote', title: 'Подготовить запрос ставки',
-        description: 'Откройте и скопируйте пример письма перевозчику.',
-        startId: coastal.id, endId: inland.id, profile: 'water', cargo: '2 контейнера с бумагой',
     },
 ]
 

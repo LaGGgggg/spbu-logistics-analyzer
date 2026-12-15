@@ -6,7 +6,7 @@ import { Logo } from '@/header/Logo'
 import { AuthForm } from './AuthForm'
 
 type AuthPageProps = {
-    onSuccess: (user: AuthUser) => void
+    onSuccess: (user: AuthUser, mode: 'login' | 'register') => void
     onClose: () => void
 }
 
