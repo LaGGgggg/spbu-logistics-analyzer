@@ -9,7 +9,7 @@
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 Данные OSM распространяются по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-Снимки подготовлены 14 декабря 2026 г.
+Снимки подготовлены 14–15 декабря 2026 г.
 
 | Файл | Источник | Области применения |
 |---|---|---|
@@ -41,7 +41,7 @@
 от 17 октября 2026 г. При точном совпадении границ с
 [каталогом](rail/regions.json) сервер читает соответствующий PBF по запросу.
 Номер файла совпадает с идентификатором полигона в `frontend/public/regions.geojson`.
-В файле сохранены станции внутри полигона и железнодорожные линии с запасом
+В файле сохранены станции и именованные остановочные пункты внутри полигона и железнодорожные линии с запасом
 0,3° вокруг контура. Идентификаторы станций и линий взяты из OSM. У вершин
 линий в GeoJSON нет идентификаторов. Поэтому совпадающим координатам присвоены
 одинаковые локальные отрицательные номера. Пересечения без общей вершины не соединяются.
@@ -55,6 +55,18 @@
 Скрипт сопоставляет узлы с точными кодами ЕСР из листа «РП» и учитывает
 грузовые операции по таблице 1. В набор попадают только регионы с линиями и хотя бы
 двумя подтверждёнными станциями. Полнота зависит от наличия связей OSM и ЕСР.
+
+## Речная сеть
+
+Файл [inland/index.json](inland/index.json) связывает регион с дополнительным
+слоем OSM из выгрузок HOT [водных путей](https://data.humdata.org/dataset/hotosm_rus_waterways)
+и [портов](https://data.humdata.org/dataset/hotosm_rus_sea_ports).
+Скрипт `inland.py` выбирает по названию основные реки и протоки,
+а рядом с ними — именованные объекты `amenity=ferry_terminal`.
+Для стыковки с основным слоем используются совпадающие вершины.
+Дубли линий исключаются по идентификатору OSM. Геометрия речных путей
+приблизительная. Глубины, сезонность и расписания не учитываются.
+Наличие пристани не гарантирует связности или возможности грузовых перевозок.
 
 ## Обновление
 
@@ -85,4 +97,16 @@ go test ../tests/application/graph_build_service -run '^$' -bench ColdKhmao
 ```sh
 python configs/data/transport/map_rail.py hotosm_rus_railways_osm_geojson.zip Kniga_2_2026-12-10.xls osm2esr.csv var/rail
 go test ../tests/application/graph_build_service -run 'TestMapRailRegions|TestBundledRegions|TestKhmao'
+```
+
+
+Для обновления речного слоя скачайте архивы GeoJSON
+[водных путей](https://production-raw-data-api.s3.amazonaws.com/ISO3/RUS/waterways/hotosm_rus_waterways_osm_geojson.zip)
+и [портов](https://production-raw-data-api.s3.amazonaws.com/ISO3/RUS/sea_ports/hotosm_rus_sea_ports_osm_geojson.zip).
+После обновления основных слоёв выполните из `backend/main` и замените
+`configs/data/transport/inland` проверенным результатом.
+
+```sh
+python configs/data/transport/inland.py hotosm_rus_waterways_osm_geojson.zip hotosm_rus_sea_ports_osm_geojson.zip var/inland
+go test ../tests/application/graph_build_service -run 'TestDefaultBalticLine|TestKhmao'
 ```

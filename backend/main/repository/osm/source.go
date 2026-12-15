@@ -13,6 +13,7 @@ import (
 )
 
 type Files struct {
+	Inland     string            `json:"inland,omitempty"`
 	RailOnly   bool              `json:"-"`
 	Bounds     *logistics.Bounds `json:"bounds,omitempty"`
 	OSM        string            `json:"osm"`
@@ -24,6 +25,7 @@ type Files struct {
 }
 
 type Catalog struct {
+	InlandRegions  string                  `json:"inland_regions,omitempty"`
 	RailRegions    string                  `json:"rail_regions,omitempty"`
 	OverpassURL    string                  `json:"overpass_url,omitempty"`
 	CacheDirectory string                  `json:"cache_directory,omitempty"`
@@ -69,6 +71,25 @@ func LoadCatalog(path string) (Catalog, error) {
 		}
 	}
 
+	if c.InlandRegions != "" {
+		index := c.InlandRegions
+		if !filepath.IsAbs(index) {
+			index = filepath.Join(filepath.Dir(path), index)
+		}
+		var inland map[string]string
+		if err := readJSON(index, &inland); err != nil {
+			return c, fmt.Errorf("inland regions: %w", err)
+		}
+		for id, file := range inland {
+			files, ok := c.Regions[id]
+			if !ok || file == "" || filepath.Base(file) != file {
+				return c, fmt.Errorf("invalid inland source for %s", id)
+			}
+			files.Inland = filepath.Join(filepath.Dir(c.InlandRegions), file)
+			c.Regions[id] = files
+		}
+	}
+
 	if len(c.Regions) == 0 && c.OverpassURL == "" {
 		return c, fmt.Errorf("source catalog has no regions")
 	}
@@ -104,7 +125,7 @@ func LoadCatalog(path string) (Catalog, error) {
 			return c, fmt.Errorf("region %s has no OSM file", id)
 		}
 
-		for _, file := range []*string{&files.OSM, &files.References, &files.Routes, &files.Fairways} {
+		for _, file := range []*string{&files.OSM, &files.Inland, &files.References, &files.Routes, &files.Fairways} {
 			if *file != "" && !filepath.IsAbs(*file) {
 				*file = filepath.Join(filepath.Dir(path), *file)
 			}
@@ -239,9 +260,16 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 	}
 	if files.RailOnly {
 		dataset.Sources = append(dataset.Sources, "HOT OpenStreetMap, Railways of Russian Federation", "Тарифное руководство № 4, книга 2")
-		dataset.Warnings = append(dataset.Warnings, "Только железные дороги. В выгрузке нет ограничений доступа и направления движения. Для поиска водных путей выделите область вручную.")
+		dataset.Warnings = append(dataset.Warnings, "Железнодорожная выгрузка не содержит ограничений доступа и направления движения.")
+	}
+	if files.Inland != "" {
+		if err := s.addInland(ctx, files.Inland, &dataset, files.Fairways == "" && files.Routes == ""); err != nil {
+			return dataset, err
+		}
+	} else if files.RailOnly {
+		dataset.Warnings = append(dataset.Warnings, "Для этого региона есть только железнодорожные данные.")
 	} else if files.Routes == "" && files.Fairways == "" {
-		dataset.Warnings = append(dataset.Warnings, "No supplemental route dataset; water routing uses available OSM waterways only")
+		dataset.Warnings = append(dataset.Warnings, "Для водных маршрутов используются доступные линии OpenStreetMap.")
 	}
 
 	return dataset, ctx.Err()

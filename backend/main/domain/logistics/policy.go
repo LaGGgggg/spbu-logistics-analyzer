@@ -40,20 +40,27 @@ func (p FreightPolicy) Validate() error {
 	return nil
 }
 
-// maxTier maps the optimization degree linearly onto the candidate tiers:
-// degree 0 accepts every candidate, degree 51 and above only confirmed
-// freight facilities.
+// The application uses the operational network by default. A strict
+// freight-only policy is still available for capacity analysis.
+const NetworkOptimization = 75
+
 func (p FreightPolicy) maxTier() int {
-	return (MaximumOptimization - p.Optimization) * 2 / MaximumOptimization
+	switch {
+	case p.Optimization > NetworkOptimization:
+		return 0 // confirmed freight
+	case p.Optimization > 50:
+		return 1 // named stations, stops, ports and ferry terminals
+	case p.Optimization > 0:
+		return 2 // other transport facilities
+	default:
+		return 3 // include disused and technical objects
+	}
 }
 
-// candidateTier classifies a feature by the amount of evidence for its freight
-// role: 0 — confirmed freight facility, 1 — transport facility without cargo
-// confirmation, 2 — explicitly non-freight category.
 func candidateTier(t map[string]string) int {
 
-	if t["disused"] == "yes" || t["abandoned"] == "yes" || t["military"] != "" || t["railway"] == "subway" || t["station"] == "subway" || t["port"] == "fishing" || t["port"] == "roro" || t["leisure"] == "marina" {
-		return 2
+	if t["disused"] == "yes" || t["abandoned"] == "yes" || t["military"] != "" || t["railway"] == "subway" || t["station"] == "subway" || t["station"] == "light_rail" || t["station"] == "tram" || t["subway"] == "yes" || t["tram"] == "yes" || t["seamark:harbour:category"] == "naval" || t["port"] == "fishing" || t["port"] == "roro" || t["leisure"] == "marina" {
+		return 3
 	}
 
 	cargo := t["freight"] == "yes" || (t["cargo"] != "" && t["cargo"] != "no" && t["cargo"] != "passengers")
@@ -66,7 +73,18 @@ func candidateTier(t map[string]string) int {
 		return 0
 	}
 
-	return 1
+	if strings.TrimSpace(t["name"]) != "" && (t["railway"] == "station" || t["railway"] == "halt" || isPort(t)) {
+		return 1
+	}
+	if t["railway"] == "station" || t["railway"] == "halt" || t["railway"] == "yard" || isPort(t) {
+		return 2
+	}
+	return 3
+}
+
+func isPort(t map[string]string) bool {
+	return t["industrial"] == "port" || t["landuse"] == "port" || t["harbour"] == "yes" ||
+		t["amenity"] == "ferry_terminal" || (t["port"] != "" && t["port"] != "no")
 }
 
 // ESRKey matches physical stations by the first four digits. Service records
@@ -168,13 +186,22 @@ func (p FreightPolicy) Classify(f Feature, references []Reference) (LogisticsNod
 	if len(node.Modes) == 0 && p.maxTier() >= 1 {
 		if t["railway"] != "" && t["railway"] != "rail" {
 			node.Modes = append(node.Modes, TransportRail)
+			node.Kind = "railway_station"
+			if t["railway"] == "halt" {
+				node.Kind = "railway_halt"
+			} else if t["railway"] != "station" {
+				node.Kind = "railway_infrastructure"
+			}
 		}
 
-		if t["industrial"] == "port" || t["landuse"] == "port" || t["harbour"] == "yes" || (t["port"] != "" && t["port"] != "cargo") {
+		if isPort(t) {
 			node.Modes = append(node.Modes, portMode(t))
 
 			if node.Kind == "" {
 				node.Kind = "port"
+				if t["amenity"] == "ferry_terminal" {
+					node.Kind = "ferry_terminal"
+				}
 			}
 		}
 	}

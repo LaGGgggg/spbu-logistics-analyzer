@@ -108,6 +108,9 @@ func tagsMap(tags osm.Tags) map[string]string {
 }
 
 func candidate(t map[string]string) bool {
+	if t["amenity"] == "ferry_terminal" || t["landuse"] == "port" {
+		return true
+	}
 
 	if t["railway"] != "" && t["railway"] != "rail" {
 		return true
@@ -125,13 +128,13 @@ func candidate(t map[string]string) bool {
 var inlandWaterwayClasses = []string{"I", "II", "III", "IV", "VA", "VB", "VIA", "VIB", "VIC", "VII"}
 var permittedShipAccess = []string{"yes", "designated", "permissive"}
 
-func trackMode(t map[string]string) (logistics.TransportMode, bool) {
+func trackMode(t map[string]string, inland bool) (logistics.TransportMode, bool) {
 
 	if t["access"] == "no" || t["access"] == "private" || t["hgv"] == "no" || t["disused"] == "yes" || t["abandoned"] == "yes" {
 		return "", false
 	}
 
-	if t["railway"] == "rail" && t["railway:traffic_mode"] != "passenger" {
+	if t["railway"] == "rail" {
 		return logistics.TransportRail, true
 	}
 
@@ -146,7 +149,7 @@ func trackMode(t map[string]string) (logistics.TransportMode, bool) {
 		return logistics.TransportRiver, true
 	}
 	if waterway == "river" || waterway == "canal" {
-		if inlandClass || fairway || slices.Contains(permittedShipAccess, t["ship"]) ||
+		if inland || inlandClass || fairway || slices.Contains(permittedShipAccess, t["ship"]) ||
 			t["boat"] == "yes" || t["motorboat"] == "yes" {
 			return logistics.TransportRiver, true
 		}
@@ -158,7 +161,7 @@ func trackMode(t map[string]string) (logistics.TransportMode, bool) {
 	return "", false
 }
 
-func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, error) {
+func readOSM(ctx context.Context, path string, limit int, inland bool) (logistics.Dataset, error) {
 
 	result := logistics.Dataset{}
 	ways := map[osm.WayID]*osm.Way{}
@@ -181,7 +184,7 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 		case *osm.Way:
 			for _, tag := range o.Tags {
 				switch tag.Key {
-				case "railway", "industrial", "port", "cargo", "harbour", "waterway", "seamark:type":
+				case "railway", "industrial", "port", "cargo", "harbour", "amenity", "landuse", "waterway", "seamark:type":
 					return true
 				}
 			}
@@ -193,7 +196,7 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 		switch o := obj.(type) {
 		case *osm.Way:
 			t := tagsMap(o.Tags)
-			_, network := trackMode(t)
+			_, network := trackMode(t, inland)
 
 			if network || candidate(t) {
 				if err := check(); err != nil {
@@ -258,7 +261,7 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 		}
 		for _, tag := range n.Tags {
 			switch tag.Key {
-			case "railway", "industrial", "port", "cargo", "harbour":
+			case "railway", "industrial", "port", "cargo", "harbour", "amenity", "landuse":
 				return true
 			}
 		}
@@ -331,7 +334,7 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 			continue
 		}
 
-		if mode, ok := trackMode(t); ok {
+		if mode, ok := trackMode(t, inland); ok {
 			oneway := t["oneway"]
 
 			if mode == logistics.TransportRail && t["oneway:railway"] != "" {
@@ -347,7 +350,12 @@ func readOSM(ctx context.Context, path string, limit int) (logistics.Dataset, er
 			}
 
 			directed := oneway == "yes" || oneway == "1" || oneway == "true" || oneway == "-1"
-			result.Tracks = append(result.Tracks, logistics.Track{ID: fmt.Sprintf("osm_way:%d", id), Mode: mode, Points: geometry, OneWay: directed})
+			track := logistics.Track{ID: fmt.Sprintf("osm_way:%d", id), Mode: mode, Points: geometry, OneWay: directed}
+			if mode == logistics.TransportRail && t["railway:traffic_mode"] == "passenger" {
+				result.PassengerTracks = append(result.PassengerTracks, track)
+			} else {
+				result.Tracks = append(result.Tracks, track)
+			}
 		}
 
 		if candidate(t) {

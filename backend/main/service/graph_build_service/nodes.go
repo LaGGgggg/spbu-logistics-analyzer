@@ -214,9 +214,9 @@ func mergeNode(g *logistics.LogisticsGraph, index map[string]int, node logistics
 		value := id.Value
 
 		if id.Namespace == logistics.ExternalESR {
-			value = logistics.ESRKey(value)
-
-			if value == "" {
+			// Different operational stations can have the same four-digit
+			// prefix. Prefix matching is only for legacy freight registries.
+			if logistics.ESRKey(value) == "" {
 				continue
 			}
 		}

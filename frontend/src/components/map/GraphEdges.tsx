@@ -12,7 +12,7 @@ export function GraphEdges({ edges }: { edges: LogisticsEdge[] }) {
                 <Polyline
                     key={mode}
                     positions={positions}
-                    smoothFactor={mode === 'sea' ? 0 : 1}
+                    smoothFactor={mode === 'rail' ? 1 : 0}
                     pathOptions={{
                         color: MODE_COLOR[mode] ?? 'var(--map-unclassified)',
                         weight: 2,

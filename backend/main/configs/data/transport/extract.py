@@ -8,6 +8,8 @@ import osmium
 
 def relevant(obj):
     tags = obj.tags
+    if tags.get("amenity") == "ferry_terminal" or tags.get("landuse") == "port":
+        return True
     if any(k in tags for k in ("railway", "industrial", "port", "cargo", "harbour")):
         return not obj.is_relation() or tags.get("type") in ("multipolygon", "site")
     if not obj.is_way():
@@ -23,7 +25,7 @@ def relevant(obj):
 if __name__ == "__main__":
     source, target = sys.argv[1:]
     keys = osmium.filter.KeyFilter("railway", "industrial", "port", "cargo",
-                                   "harbour", "waterway", "seamark:type")
+                                   "harbour", "waterway", "seamark:type", "amenity", "landuse")
     with osmium.BackReferenceWriter(target, source) as writer:
         for obj in osmium.FileProcessor(source).with_filter(keys):
             if relevant(obj):
