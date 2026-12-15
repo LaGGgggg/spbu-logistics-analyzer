@@ -92,6 +92,7 @@ export function MapView({
         <MapContainer
             center={DEFAULT_CENTER}
             zoom={DEFAULT_ZOOM}
+            zoomSnap={endpoints ? 0.25 : 1}
             className='h-full w-full'
             worldCopyJump
         >
@@ -141,7 +142,9 @@ export function MapView({
                         interactive={false}
                     />
                 ))}
-                <GraphNodes nodes={nodes} selectedId={selectedNodeId} onSelect={onSelectNode} />
+            </Pane>
+            <Pane name="stations" style={{ zIndex: 460 }}>
+                <GraphNodes nodes={nodes} selectedId={selectedNodeId} onSelect={onSelectNode} assistClicks={!!endpoints} />
             </Pane>
 
 

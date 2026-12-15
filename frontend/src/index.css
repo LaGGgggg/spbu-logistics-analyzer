@@ -211,7 +211,8 @@
   display: none;
 }
 
-.leaflet-graph-pane > svg {
+.leaflet-graph-pane > svg,
+.leaflet-stations-pane > svg {
   pointer-events: none;
 }
 
