@@ -56,7 +56,7 @@ func (s Source) Prepare(ctx context.Context, download bool) error {
 func (s Source) loadExtract(ctx context.Context, file string) (logistics.Dataset, error) {
 	p := s.prepared[file]
 	if p == nil {
-		return readOSM(ctx, file, s.Catalog.MaximumObjects)
+		return readOSM(ctx, file, s.Catalog.MaximumObjects, false)
 	}
 	select {
 	case p.lock <- struct{}{}:
@@ -72,7 +72,7 @@ func (s Source) loadExtract(ctx context.Context, file string) (logistics.Dataset
 	if err != nil {
 		return logistics.Dataset{}, err
 	}
-	key := fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("transport-v1:%d:%d:%d:%s", s.Catalog.MaximumObjects, info.Size(), info.ModTime().UnixNano(), abs))))
+	key := fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("transport-v3:%d:%d:%d:%s", s.Catalog.MaximumObjects, info.Size(), info.ModTime().UnixNano(), abs))))
 	if p.key != key {
 		start := time.Now()
 		var path string
@@ -86,7 +86,7 @@ func (s Source) loadExtract(ctx context.Context, file string) (logistics.Dataset
 			}
 		}
 		if !restored {
-			data, err = readOSM(ctx, file, s.Catalog.MaximumObjects)
+			data, err = readOSM(ctx, file, s.Catalog.MaximumObjects, false)
 			if err != nil {
 				return logistics.Dataset{}, err
 			}

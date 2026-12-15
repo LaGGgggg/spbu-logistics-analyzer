@@ -31,11 +31,12 @@ type TrackPoint struct {
 }
 
 type Dataset struct {
-	Features   []Feature
-	Tracks     []Track
-	References []Reference
-	Sources    []string
-	Warnings   []string
+	PassengerTracks []Track
+	Features        []Feature
+	Tracks          []Track
+	References      []Reference
+	Sources         []string
+	Warnings        []string
 }
 
 type Coverage struct {
