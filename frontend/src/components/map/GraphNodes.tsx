@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CircleMarker, Tooltip, useMap } from 'react-leaflet'
-import type { CircleMarker as LeafletCircleMarker } from 'leaflet'
+import type { CircleMarker as LeafletCircleMarker, LeafletMouseEvent } from 'leaflet'
 import type { LogisticsNode } from '@/api/types'
 import { MODE_COLOR, MODE_LABEL } from '@/lib/modes'
 import { markerStyles } from '@/lib/mapMarkers'
@@ -14,6 +14,7 @@ function nodeWeight(node: LogisticsNode): number {
 
 type GraphNodesProps = {
     nodes: LogisticsNode[]
+    assistClicks?: boolean
     selectedId?: string | null
     onSelect?: (id: string) => void
 }
@@ -37,6 +38,7 @@ function GraphNode({ node, selected, radius, faded, onSelect }: GraphNodeProps) 
     return (
         <CircleMarker
             ref={ref}
+            bubblingMouseEvents={false}
             center={[node.coordinates.latitude, node.coordinates.longitude]}
             radius={selected ? Math.max(3, radius) : radius}
             pathOptions={{
@@ -59,7 +61,7 @@ function GraphNode({ node, selected, radius, faded, onSelect }: GraphNodeProps) 
     )
 }
 
-export function GraphNodes({ nodes, selectedId = null, onSelect }: GraphNodesProps) {
+export function GraphNodes({ nodes, selectedId = null, onSelect, assistClicks }: GraphNodesProps) {
     const map = useMap()
     const [zoom, setZoom] = useState(map.getZoom())
 
@@ -73,6 +75,28 @@ export function GraphNodes({ nodes, selectedId = null, onSelect }: GraphNodesPro
             map.off('zoomend', onChange)
         }
     }, [map])
+
+    // Give small markers a hit area without enlarging dense groups on the map.
+    // Direct marker clicks stop at the marker, so they never select twice.
+    useEffect(() => {
+        if (!assistClicks || !onSelect) return
+        function pickNearby(event: LeafletMouseEvent) {
+            let nearest: LogisticsNode | undefined
+            let limit = 8
+            for (const node of nodes) {
+                const { latitude, longitude } = node.coordinates
+                const point = map.latLngToContainerPoint([latitude, longitude])
+                const pixels = event.containerPoint.distanceTo(point)
+                if (pixels < limit) {
+                    nearest = node
+                    limit = pixels
+                }
+            }
+            if (nearest) onSelect?.(nearest.id)
+        }
+        map.on('click', pickNearby)
+        return () => { map.off('click', pickNearby) }
+    }, [assistClicks, map, nodes, onSelect])
 
     const markers = useMemo(() => markerStyles(nodes.map(node => {
         const { latitude, longitude } = node.coordinates
