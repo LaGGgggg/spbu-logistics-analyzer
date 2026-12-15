@@ -127,7 +127,8 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 		// On one-way lines the nearest station that can reach a point
 		// may differ from the nearest station reachable from it.
 		reverse := labels
-		if slices.ContainsFunc(modeTracks, func(t logistics.Track) bool { return t.Mode == mode && t.OneWay }) {
+		directed := slices.ContainsFunc(modeTracks, func(t logistics.Track) bool { return t.Mode == mode && t.OneWay })
+		if directed {
 			reverse, err = n.partition(ctx, anchors, true)
 			if err != nil {
 				return err
@@ -154,6 +155,12 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 			}
 		}
 
+		bridge := directed && len(g.Regions) >= 2
+		if bridge {
+			if err := n.bridgeDirected(ctx, labels, reverse, pairs); err != nil {
+				return err
+			}
+		}
 		ordered := make([][2]int, 0, len(pairs))
 
 		for pair := range pairs {
@@ -180,7 +187,7 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 				return err
 			}
 
-			d, path, routeSources, ok := search.route(ctx, n, pair[0], pair[1], labels, reverse, snaps)
+			d, path, routeSources, ok := search.route(ctx, n, pair[0], pair[1], labels, reverse, snaps, bridge)
 			if !ok {
 				continue
 			}
@@ -247,7 +254,7 @@ type railSearch struct {
 	pending    queue
 }
 
-func (s *railSearch) route(ctx context.Context, n network, from, to int, labels, reverse, snaps []int) (float64, []logistics.Coordinates, []string, bool) {
+func (s *railSearch) route(ctx context.Context, n network, from, to int, labels, reverse, snaps []int, bridge bool) (float64, []logistics.Coordinates, []string, bool) {
 	start, target := snaps[from], snaps[to]
 	s.generation++
 	s.seen[start], s.distance[start] = s.generation, 0
@@ -273,7 +280,8 @@ func (s *railSearch) route(ctx context.Context, n network, from, to int, labels,
 			return cur.distance, path, slices.Compact(sources), true
 		}
 		for _, a := range n.arcs[cur.id] {
-			if a.blocked || (labels[a.to] != from && reverse[a.to] != to) {
+			through := bridge && labels[a.to] != reverse[a.to] && reverse[a.to] >= 0
+			if a.blocked || (!through && labels[a.to] != from && reverse[a.to] != to) {
 				continue
 			}
 			d := cur.distance + a.distance
@@ -285,4 +293,47 @@ func (s *railSearch) route(ctx context.Context, n network, from, to int, labels,
 		}
 	}
 	return 0, nil, nil, false
+}
+
+// A one-way junction may be closest to station A on the way in but B on
+// the way out. Neither station necessarily lies on the through track.
+// Walk these ambiguous stretches until both labels agree again.
+func (n network) bridgeDirected(ctx context.Context, forward, reverse []int, pairs map[[2]int]bool) error {
+	starts := map[int][]int{}
+	for v, arcs := range n.arcs {
+		if forward[v] < 0 || forward[v] != reverse[v] {
+			continue
+		}
+		for _, a := range arcs {
+			if !a.blocked && reverse[a.to] >= 0 && forward[a.to] != reverse[a.to] {
+				starts[forward[v]] = append(starts[forward[v]], a.to)
+			}
+		}
+	}
+	seen := make([]int, len(n.points))
+	for from, work := range starts {
+		for len(work) > 0 {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			v := work[len(work)-1]
+			work = work[:len(work)-1]
+			if seen[v] == from+1 {
+				continue
+			}
+			seen[v] = from + 1
+			if forward[v] == reverse[v] {
+				if forward[v] != from {
+					pairs[[2]int{from, forward[v]}] = true
+				}
+				continue
+			}
+			for _, a := range n.arcs[v] {
+				if !a.blocked && reverse[a.to] >= 0 && seen[a.to] != from+1 {
+					work = append(work, a.to)
+				}
+			}
+		}
+	}
+	return nil
 }
