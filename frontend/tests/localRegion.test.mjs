@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { normalizeArea } from '../src/lib/geo.ts'
-import { buildSelection, localRegion } from '../src/lib/localRegion.ts'
+import { buildSelection, localRegion, toggleRegion } from '../src/lib/localRegion.ts'
 
 const khmao = { id: 'khmao', name: 'Ханты-Мансийский автономный округ — Югра', geometry: { type: 'MultiPolygon' } }
 
@@ -44,4 +44,23 @@ test('server map catalog matches the map controls', () => {
         const entry = regions.find(r => r.id === `map-${id}`)
         assert.deepEqual(entry.bounds, normalizeArea(geometry).bounds, entry.id)
     }
+})
+
+test('map picker toggles independent regions and keeps the original selection on cancel', () => {
+    const ps = { id: '2', name: 'Псковская область', buildId: 'map-2' }
+    const kr = { id: '47', name: 'Красноярский край', buildId: 'map-47' }
+    const ugra = { id: '53', name: khmao.name, buildId: 'map-53' }
+    const original = toggleRegion(toggleRegion([], kr), ps)
+    const draft = toggleRegion(original, ugra)
+    assert.deepEqual(draft, [kr, ps, ugra])
+    const remaining = toggleRegion(draft, { ...ps })
+    assert.deepEqual(remaining, [kr, ugra])
+    assert.deepEqual(buildSelection(remaining, {}), { region_ids: ['map-47', 'map-53'] })
+    assert.deepEqual(original, [kr, ps])
+})
+
+test('clicking a selected preset on the map removes it even if the map uses another ID', () => {
+    const preset = localRegion('Югра', [khmao])
+    const polygon = { id: '53', name: khmao.name, buildId: 'map-53' }
+    assert.deepEqual(toggleRegion([preset], polygon), [])
 })

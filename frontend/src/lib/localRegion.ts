@@ -25,3 +25,10 @@ export function buildSelection(regions: { buildId?: string }[], bounds: Bounds) 
     if (ids.length > 1 && ids.length === regions.length) return { region_ids: ids }
     return { bounds }
 }
+
+// A preset and its map polygon can have different source IDs.
+export function toggleRegion<T extends { id: string; name: string; buildId?: string }>(regions: T[], picked: T) {
+    const index = regions.findIndex(r => r.id === picked.id ||
+        (r.buildId && picked.buildId && r.name === picked.name))
+    return index < 0 ? [...regions, picked] : regions.filter((_, i) => i !== index)
+}

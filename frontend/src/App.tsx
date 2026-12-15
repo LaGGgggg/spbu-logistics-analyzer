@@ -20,7 +20,10 @@ import { LogoutDialog } from './auth/LogoutDialog'
 import { compareRoutes, type RouteEndpoint, type RouteProfile } from './lib/routePlanner'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
 import { starterGraph, type StarterScenario } from './lib/starterScenarios'
-import { buildSelection } from './lib/localRegion'
+import { MapPinned } from 'lucide-react'
+import { Button } from './components/ui/button'
+import { RegionPicker } from './build/RegionPicker'
+import { buildSelection, toggleRegion } from './lib/localRegion'
 import { unionBounds } from './lib/geo'
 
 function isUnauthorized(e: unknown): boolean {
@@ -46,6 +49,8 @@ function App() {
   const [optimization, setOptimization] = useState(75)
   const [builtOptimization, setBuiltOptimization] = useState<number | null>(null)
   const [regions, setRegions] = useState<MapRegion[]>([])
+  const [draftRegions, setDraftRegions] = useState<MapRegion[] | null>(null)
+  const pickingRegions = draftRegions !== null
   const [presets, setPresets] = useState<RegionPreset[] | null>(null)
   const [chosenIds, setChosenIds] = useState<string[]>([])
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null)
@@ -168,8 +173,8 @@ function App() {
     return edges.filter(({ id }) => ids.has(id))
   }, [display, rightOpen, rightTab, selectedConnectionId, connections])
 
-  async function handleBuild() {
-    if (!activeBounds) return
+  async function handleBuild(selectionRegions = mapRegions, bounds = activeBounds) {
+    if (!bounds) return
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -184,7 +189,7 @@ function App() {
     setBuiltOptimization(optimization)
 
     try {
-      const selection = buildSelection(mapRegions, activeBounds)
+      const selection = buildSelection(selectionRegions, bounds)
       const graphId = await buildGraph(selection, optimization, controller.signal, (jobId) => { jobIdRef.current = jobId })
       const result = await getGraph(graphId, controller.signal)
       if (controller.signal.aborted) return
@@ -273,10 +278,27 @@ function App() {
 
   const handleSelectPlace = useCallback((p: Place, additive = false) => {
     const picked: MapRegion = { id: String(p.id), buildId: p.buildId, name: p.name.split(',')[0], geometry: p.geometry, bounds: p.bounds }
-    if (!additive) return applyRegions([picked])
-    const exists = mapRegions.some((r) => r.id === picked.id)
-    applyRegions(exists ? mapRegions.filter((r) => r.id !== picked.id) : [...mapRegions, picked])
-  }, [mapRegions, applyRegions])
+    if (pickingRegions) {
+      setDraftRegions(current => current && toggleRegion(current, picked))
+      return
+    }
+    applyRegions(additive ? toggleRegion(mapRegions, picked) : [picked])
+  }, [mapRegions, applyRegions, pickingRegions])
+
+  function startRegionPicker() {
+    setRoutePicking(null)
+    setDraftRegions(mapRegions.filter(region => region.buildId))
+  }
+
+  const cancelRegionPicker = useCallback(() => setDraftRegions(null), [])
+
+  function finishRegionPicker(build: boolean) {
+    if (!draftRegions?.length) return
+    setDraftRegions(null)
+    setRightOpen(false)
+    applyRegions(draftRegions)
+    if (build) void handleBuild(draftRegions, unionBounds(draftRegions.map(r => r.bounds)))
+  }
 
   const handleTogglePreset = useCallback((id: string) => {
     resetResult()
@@ -378,6 +400,13 @@ function App() {
   }
 
   function handleToolSelect(tool: WorkspaceTool) {
+    if (pickingRegions) {
+      cancelRegionPicker()
+      setLeftPanel(tool === 'build' ? 'build' : null)
+      setRightOpen(tool === 'statistics')
+      if (tool === 'statistics') setRightTab('statistics')
+      return
+    }
     setRoutePicking(null)
     if (tool === 'map') {
       setLeftPanel(null)
@@ -403,15 +432,16 @@ function App() {
 
   return (<>
     <AppLayout
-      rightOpen={rightOpen}
-      leftPanel={leftPanel}
-      activeTool={activeTool}
-      hasGraph={!!graph}
-      hasConnections={!!graph?.regions?.length}
-      canRoute={!building && !drawMode}
+      pickingRegions={pickingRegions}
+      rightOpen={!pickingRegions && rightOpen}
+      leftPanel={pickingRegions ? null : leftPanel}
+      activeTool={pickingRegions ? 'map' : activeTool}
+      hasGraph={!pickingRegions && !!graph}
+      hasConnections={!pickingRegions && !!graph?.regions?.length}
+      canRoute={!building && !drawMode && !pickingRegions}
       onToolSelect={handleToolSelect}
       onRightOpenChange={handleRightOpenChange}
-      header={<Header graphId={graph?.id} regionName={regionName} example={!!starter} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
+      header={<Header graphId={pickingRegions ? undefined : graph?.id} regionName={pickingRegions ? 'Выбор регионов' : regionName} example={!!starter} user={user} onLogin={() => setAuthOpen(true)} onLogout={() => setLogoutOpen(true)} />}
       build={
         <BuildPanel
           bbox={activeBounds}
@@ -424,6 +454,7 @@ function App() {
           optimization={optimization}
           optimizationStale={graph != null && builtOptimization !== null && optimization !== builtOptimization}
           onOptimizationChange={setOptimization}
+          onPickRegions={startRegionPicker}
           onToggleDraw={() => {
             setRoutePicking(null)
             setDrawMode(!drawMode)
@@ -434,7 +465,7 @@ function App() {
           presets={presets}
           selectedPresetIds={chosenIds}
           onTogglePreset={handleTogglePreset}
-          onBuild={handleBuild}
+          onBuild={() => void handleBuild()}
           onCancelBuild={handleCancelBuild}
           starterId={starter?.scenario.id}
           onOpenStarter={!activeBounds && (!graph || starter) && !drawMode && !building ? openStarter : undefined}
@@ -474,24 +505,36 @@ function App() {
       }
     >
       <MapView
-        bbox={activeBounds}
-        graph={graph}
-        nodes={displayNodes}
-        edges={displayEdges}
+        pickingRegions={pickingRegions}
+        bbox={pickingRegions ? null : activeBounds}
+        graph={pickingRegions ? null : graph}
+        nodes={pickingRegions ? [] : displayNodes}
+        edges={pickingRegions ? [] : displayEdges}
         routeFitKey={routeFitKey}
-        routeEdges={rightTab === 'route' ? routeEdges : []}
+        routeEdges={!pickingRegions && rightTab === 'route' ? routeEdges : []}
         routePicking={routePicking}
         onCancelRoutePicking={() => { setRoutePicking(null); handleRightOpenChange(true) }}
         drawMode={drawMode}
         building={building}
         onDrawn={handleDrawn}
         onDrawCancel={cancelDraw}
-        regions={mapRegions}
+        regions={draftRegions ?? mapRegions}
         onSelectPlace={handleSelectPlace}
         selectedNodeId={rightTab === 'route' ? endId ?? startId : selectedNodeId}
         onSelectNode={handleMapNodeClick}
         focusPoint={focusPoint}
       />
+      {draftRegions ? (
+        <RegionPicker regions={draftRegions} onChange={setDraftRegions} onCancel={cancelRegionPicker} onFinish={finishRegionPicker} />
+      ) : !leftPanel && !rightOpen && !building && !drawMode && !routePicking && (
+        <Button
+          className="absolute top-3 left-1/2 z-[1000] h-9 -translate-x-1/2 rounded-lg bg-card shadow-sm"
+          variant="outline"
+          onClick={startRegionPicker}
+        >
+          <MapPinned data-icon="inline-start" /> Выбрать регионы
+        </Button>
+      )}
     </AppLayout>
     {authOpen && <AuthPage onSuccess={handleAuthSuccess} onClose={closeAuth} />}
     <LogoutDialog
