@@ -1,4 +1,5 @@
 import type { LatLngTuple } from 'leaflet'
+import type { GraphRoute } from './route'
 import type { LogisticsEdge, TransportMode } from '@/api/types'
 
 // Keep the line in one continuous world copy across ±180°. Only display
@@ -32,5 +33,16 @@ export function selectedPaths(edges: LogisticsEdge[]) {
         const positions = routePositions(edge, longitude)
         longitude = positions.at(-1)?.[1]
         return { id: edge.id, positions }
+    })
+}
+
+// Undirected edges may be traversed in reverse. Keep the source graph intact.
+export function routeGeometry(edges: LogisticsEdge[], route: GraphRoute) {
+    const byId = new Map(edges.map(edge => [edge.id, edge]))
+    return route.segments.map(segment => {
+        const edge = byId.get(segment.edgeId)!
+        return edge.from_node_id === segment.fromNodeId
+            ? edge
+            : { ...edge, geometry: edge.geometry.toReversed() }
     })
 }

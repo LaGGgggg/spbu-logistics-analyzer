@@ -80,3 +80,14 @@ export function formatCarrierRequest(
     }
     return lines.join('\n')
 }
+
+function searchKey(value: string) {
+    return value.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е')
+}
+
+export function searchTerminals(nodes: LogisticsNode[], query: string, otherId: string | null) {
+    const term = searchKey(query.trim())
+    if (!term) return []
+    return nodes.filter(node => node.id !== otherId &&
+        searchKey([node.name, ...facilityCodes(node)].join(' ')).includes(term)).slice(0, 8)
+}
