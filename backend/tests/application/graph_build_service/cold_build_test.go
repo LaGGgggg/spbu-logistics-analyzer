@@ -297,9 +297,10 @@ func TestSamaraOrenburgNoRemoteDetours(t *testing.T) {
 	}
 }
 
-func checkVolgaRoutes(t *testing.T, ids []string) {
+func buildMapRegions(t *testing.T, ids []string) (logistics.Region, logistics.LogisticsGraph) {
+	t.Helper()
 	source := offlineSource(t)
-	region := logistics.Region{ID: "regions-volga", Name: "Самарская и Оренбургская области"}
+	region := logistics.Region{ID: "regions-test", Name: "Выбор на карте"}
 	for _, id := range ids {
 		r, ok := source.MapRegion(id)
 		if !ok {
@@ -325,6 +326,31 @@ func checkVolgaRoutes(t *testing.T, ids []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return region, g
+}
+
+func TestInterregionalRailContinuity(t *testing.T) {
+	for _, tc := range []struct {
+		ids      []string
+		from, to string
+	}{
+		{[]string{"map-83", "map-44"}, "Пермь II", "Нижний Бестях"},
+		{[]string{"map-52", "map-53"}, "Екатеринбург-Пассажирский", "Сургут"},
+		{[]string{"map-2", "map-47"}, "Псков-Пассажирский", "Красноярск"},
+		{[]string{"map-84", "map-57"}, "Самара", "Казань-Пассажирская"},
+		{[]string{"map-84", "map-52"}, "Самара", "Екатеринбург-Пассажирский"},
+		{[]string{"map-83", "map-47", "map-44"}, "Пермь II", "Нижний Бестях"},
+	} {
+		t.Run(tc.from+"-"+tc.to, func(t *testing.T) {
+			_, g := buildMapRegions(t, tc.ids)
+			requireConnections(t, g, logistics.TransportRail, tc.from, tc.to)
+			requireConnections(t, g, logistics.TransportRail, tc.to, tc.from)
+		})
+	}
+}
+
+func checkVolgaRoutes(t *testing.T, ids []string) {
+	region, g := buildMapRegions(t, ids)
 	for _, node := range g.Nodes {
 		if len(node.RegionIDs) == 0 {
 			t.Fatalf("unexpected station outside selection: %s", node.Name)

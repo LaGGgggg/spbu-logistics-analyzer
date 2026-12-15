@@ -80,6 +80,9 @@
 Для линии Бузулук — Оренбург — Орск добавлена геометрия путей из
 [Overpass](https://overpass-api.de/api/interpreter) за 15 декабря 2026 г.
 Она дополняет отсутствующие в HOT участки и задаёт направления движения.
+Железнодорожные линии Дальнего Востока, включая БАМ и ветку на Нижний Бестях,
+дополнены по [выгрузке Geofabrik от 14.12.2026](https://download.geofabrik.de/russia/far-eastern-fed-district/).
+Для обновления используйте файл `far-eastern-fed-district-latest.osm.pbf` из этого каталога.
 
 Скрипт объединяет линии HOT с региональными выгрузками по идентификаторам OSM,
 отдавая приоритет детальной геометрии и тегам. Остановки дополняются по
@@ -139,6 +142,7 @@ go test ../tests/application/graph_build_service -run 'TestDefaultBalticLine|Tes
 ```sh
 curl -fsSG --data-urlencode 'data=[out:json][timeout:30];way[railway=rail](51.70,52.3,52.8,55.12);out geom qt;' https://overpass-api.de/api/interpreter -o var/ore.json
 curl -fsSG --data-urlencode 'data=[out:json][timeout:50];way[railway=rail](51.14,55.01,52.07,58.72);out geom qt;' https://overpass-api.de/api/interpreter -o var/orsk.json
-python -B configs/data/transport/interregional.py hotosm_rus_railways_osm_geojson.zip Kniga_2_2026-12-10.xls osm2esr.csv hotosm_rus_sea_ports_osm_geojson.zip configs/data/transport/interregional.osm.pbf var/ore.json var/orsk.json
-go test ../tests/application/graph_build_service -run 'TestInterregionalColdBuild|TestSamaraOrenburgNoRemoteDetours'
+python configs/data/transport/extract.py var/far-eastern-fed-district-latest.osm.pbf var/far-eastern-small.osm.pbf
+python -B configs/data/transport/interregional.py hotosm_rus_railways_osm_geojson.zip Kniga_2_2026-12-10.xls osm2esr.csv hotosm_rus_sea_ports_osm_geojson.zip configs/data/transport/interregional.osm.pbf var/ore.json var/orsk.json var/far-eastern-small.osm.pbf
+go test ../tests/application/graph_build_service -run 'TestInterregional|TestSamaraOrenburgNoRemoteDetours'
 ```

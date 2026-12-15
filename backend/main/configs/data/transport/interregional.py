@@ -1,6 +1,7 @@
 """Extract shared OSM ways and facilities for routes across regional boundaries."""
 import csv
 import json
+from pathlib import Path
 import sys
 import zipfile
 
@@ -53,14 +54,18 @@ def generate(archive, book, mapping, ports, output, *supplements):
     paths += sorted((HERE / 'inland').glob('*.osm.pbf'))
     keys = ('oneway', 'oneway:railway', 'railway:traffic_mode', 'access', 'hgv', 'disused', 'abandoned')
     # Supplement incomplete HOT coverage with Overpass way geometry.
+    rail_extracts = []
     for supplement in supplements:
+        if supplement.endswith('.osm.pbf'):
+            rail_extracts.append(Path(supplement))
+            continue
         with open(supplement, encoding='utf-8') as src:
             for way in json.load(src)['elements']:
                 tags = way['tags']
                 if way['type'] == 'way' and tags.get('railway') == 'rail':
                     coords = [(p['lon'], p['lat']) for p in way['geometry']]
                     detailed[way['id']] = (coords, {k: tags[k] for k in keys if k in tags})
-    for path in paths:
+    for path in paths + rail_extracts:
         inland = path.parent.name == 'inland'
         local = {}
         for f in osmium.FileProcessor(str(path)).with_locations():
@@ -69,6 +74,8 @@ def generate(archive, book, mapping, ports, output, *supplements):
             if not f.tags:
                 continue
             t = dict(f.tags)
+            if path in rail_extracts and 'railway' not in t:
+                continue
             if f.is_node() and (t.get('railway') in ('station', 'halt', 'yard', 'container_terminal')
                                 or t.get('industrial') == 'port' or 'port' in t or 'harbour' in t
                                 or t.get('amenity') == 'ferry_terminal'):

@@ -67,3 +67,37 @@ func TestRailEdgesConnectOnlyAdjacentFacilities(t *testing.T) {
 		t.Fatalf("edges=%+v", g.Edges)
 	}
 }
+
+// A and C both feed a junction that serves B and D. The two shorter
+// branches C and D must not hide the through route A -> B, or imply B -> A.
+func TestInterregionalDirectedJunction(t *testing.T) {
+	point := func(id string, x, y float64) logistics.TrackPoint {
+		return logistics.TrackPoint{ID: id, Coordinates: logistics.Coordinates{Longitude: x, Latitude: y}}
+	}
+	a, b := point("A", 30, 60), point("B", 30.1, 60)
+	c, d := point("C", 30.04, 60.005), point("D", 30.06, 60.005)
+	j := point("J", 30.05, 60)
+	data := logistics.Dataset{}
+	for _, p := range []logistics.TrackPoint{a, b, c, d} {
+		data.References = append(data.References, logistics.Reference{
+			ExternalIDs: []logistics.ExternalID{{Namespace: logistics.ExternalOSMNode, Value: p.ID}},
+			Modes:       []logistics.TransportMode{logistics.TransportRail}, Cargo: true, Source: "test", Coordinates: &p.Coordinates, Name: p.ID,
+		})
+	}
+	for _, line := range [][]logistics.TrackPoint{{a, j}, {c, j}, {j, d}, {j, b}} {
+		data.Tracks = append(data.Tracks, logistics.Track{ID: line[0].ID + line[1].ID, Mode: logistics.TransportRail, OneWay: true, Points: line})
+	}
+	builder := graph_build_service.Service{Policy: logistics.DefaultFreightPolicy(), Source: fixtureSource{data}}
+	g, err := builder.Build(t.Context(), logistics.Region{ID: "both", Name: "both", Bounds: logistics.Bounds{West: 29, East: 31, South: 59, North: 61}, Regions: []logistics.RegionExtent{
+		{ID: "west", Name: "west", Bounds: logistics.Bounds{West: 29, East: 30.05, South: 59, North: 61}},
+		{ID: "east", Name: "east", Bounds: logistics.Bounds{West: 30.05, East: 31, South: 59, North: 61}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireConnections(t, g, logistics.TransportRail, "A", "B", "D")
+	requireConnections(t, g, logistics.TransportRail, "C", "B", "D")
+	if len(g.Edges) != 4 {
+		t.Fatalf("expected four directed paths, got %d", len(g.Edges))
+	}
+}

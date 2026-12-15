@@ -1,6 +1,7 @@
 package graph_build_service
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
@@ -38,19 +39,14 @@ func pruneTransit(g *logistics.LogisticsGraph) {
 	for _, node := range g.Nodes {
 		membership[node.ID] = node.RegionIDs
 	}
-	// A very long loop may be the only direct edge between two regions,
-	// even when a shorter route goes through a third selected region.
-	// Waterways follow channels and coastlines, so this bound is rail-only.
-	g.Edges = slices.DeleteFunc(g.Edges, func(edge logistics.LogisticsEdge) bool {
-		if edge.Mode != logistics.TransportRail || edge.DistanceKM <= borderAllowanceKM {
-			return false
-		}
-		direct := distance(edge.Geometry[0], edge.Geometry[len(edge.Geometry)-1])
-		return edge.DistanceKM > 2*direct+borderAllowanceKM && longExcursion(edge, g.Regions)
-	})
+	keep := selectRailTransit(g, membership)
 
+	// Waterways follow channels and coastlines, so retain their own policy.
 	shortest := make(map[crossing]float64)
 	for _, edge := range g.Edges {
+		if edge.Mode == logistics.TransportRail {
+			continue
+		}
 		for _, from := range membership[edge.FromNodeID] {
 			for _, to := range membership[edge.ToNodeID] {
 				if from == to {
@@ -64,6 +60,9 @@ func pruneTransit(g *logistics.LogisticsGraph) {
 		}
 	}
 	g.Edges = slices.DeleteFunc(g.Edges, func(edge logistics.LogisticsEdge) bool {
+		if edge.Mode == logistics.TransportRail {
+			return !keep[edge.ID]
+		}
 		for _, from := range membership[edge.FromNodeID] {
 			for _, to := range membership[edge.ToNodeID] {
 				if from != to && edge.DistanceKM <= alternativeFactor*shortest[crossing{from, to, edge.Mode}] {
@@ -93,4 +92,92 @@ func longExcursion(edge logistics.LogisticsEdge, regions []logistics.RegionExten
 		prevInside = inside
 	}
 	return false
+}
+
+func railReachable(links map[string][]string, from, to string) bool {
+	seen := map[string]bool{from: true}
+	pending := []string{from}
+	for len(pending) > 0 {
+		id := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		for _, next := range links[id] {
+			if next == to {
+				return true
+			}
+			if !seen[next] {
+				seen[next] = true
+				pending = append(pending, next)
+			}
+		}
+	}
+	return false
+}
+
+// selectRailTransit keeps the shortest links needed to join local rail networks.
+func selectRailTransit(g *logistics.LogisticsGraph, membership map[string][]string) map[string]bool {
+	// A short border crossing may lead to a completely different branch.
+	// Process rail links by length, checking actual directed reachability.
+	rail := make(map[string][]string)
+	var transit, fallback []logistics.LogisticsEdge
+	keep := make(map[string]bool)
+	for _, e := range g.Edges {
+		if e.Mode != logistics.TransportRail {
+			continue
+		}
+		if !longExcursion(e, g.Regions) {
+			rail[e.FromNodeID] = append(rail[e.FromNodeID], e.ToNodeID)
+			keep[e.ID] = true
+			continue
+		}
+		direct := distance(e.Geometry[0], e.Geometry[len(e.Geometry)-1])
+		if e.DistanceKM <= 2*direct+borderAllowanceKM {
+			transit = append(transit, e)
+		} else if e.DistanceKM <= 2.5*direct+borderAllowanceKM {
+			fallback = append(fallback, e)
+		}
+	}
+	byDistance := func(a, b logistics.LogisticsEdge) int {
+		return cmp.Compare(a.DistanceKM, b.DistanceKM)
+	}
+	slices.SortStableFunc(transit, byDistance)
+	for _, e := range transit {
+		if railReachable(rail, e.FromNodeID, e.ToNodeID) {
+			continue
+		}
+		keep[e.ID] = true
+		rail[e.FromNodeID] = append(rail[e.FromNodeID], e.ToNodeID)
+	}
+
+	// Some regions are connected only by a winding line. Allow one longer
+	// crossing if there is no regional link, even via other selected regions.
+	if len(fallback) == 0 {
+		return keep
+	}
+	regions := map[string][]string{}
+	link := func(e logistics.LogisticsEdge) {
+		for _, from := range membership[e.FromNodeID] {
+			for _, to := range membership[e.ToNodeID] {
+				if from != to && !slices.Contains(regions[from], to) {
+					regions[from] = append(regions[from], to)
+				}
+			}
+		}
+	}
+	for _, e := range g.Edges {
+		if keep[e.ID] {
+			link(e)
+		}
+	}
+	slices.SortStableFunc(fallback, byDistance)
+	for _, e := range fallback {
+		for _, from := range membership[e.FromNodeID] {
+			for _, to := range membership[e.ToNodeID] {
+				if from != to && !railReachable(regions, from, to) {
+					keep[e.ID] = true
+					link(e)
+				}
+			}
+		}
+	}
+	return keep
 }
