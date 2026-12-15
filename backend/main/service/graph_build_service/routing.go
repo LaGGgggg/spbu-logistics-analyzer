@@ -119,11 +119,20 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 		if len(anchors) < 2 {
 			continue
 		}
-		labels, err := n.partition(ctx, anchors)
+		labels, err := n.partition(ctx, anchors, false)
 		if err != nil {
 			return err
 		}
 
+		// On one-way lines the nearest station that can reach a point
+		// may differ from the nearest station reachable from it.
+		reverse := labels
+		if slices.ContainsFunc(modeTracks, func(t logistics.Track) bool { return t.Mode == mode && t.OneWay }) {
+			reverse, err = n.partition(ctx, anchors, true)
+			if err != nil {
+				return err
+			}
+		}
 		pairs := map[[2]int]bool{}
 
 		for from, arcs := range n.arcs {
@@ -133,18 +142,15 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 			}
 
 			for _, a := range arcs {
-				j := labels[a.to]
+				if a.blocked {
+					continue
+				}
+				j := reverse[a.to]
 				if j < 0 || i == j {
 					continue
 				}
 
-				pair := [2]int{i, j}
-
-				if pair[0] > pair[1] {
-					pair[0], pair[1] = pair[1], pair[0]
-				}
-
-				pairs[pair] = true
+				pairs[[2]int{i, j}] = true
 			}
 		}
 
@@ -174,17 +180,18 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 				return err
 			}
 
-			for _, dir := range [][2]int{{pair[0], pair[1]}, {pair[1], pair[0]}} {
-				d, path, routeSources, ok := search.route(ctx, n, dir[0], dir[1], labels, snaps)
-
-				if !ok {
-					continue
-				}
-
-				for _, f := range anchors[snaps[dir[0]]] {
-					for _, t := range anchors[snaps[dir[1]]] {
-						g.Edges = append(g.Edges, logistics.LogisticsEdge{ID: fmt.Sprintf("%s:%s:%s", mode, g.Nodes[f].ID, g.Nodes[t].ID), FromNodeID: g.Nodes[f].ID, ToNodeID: g.Nodes[t].ID, Mode: mode, DistanceKM: d, Geometry: path, Directed: true, Source: fmt.Sprint(routeSources)})
-					}
+			d, path, routeSources, ok := search.route(ctx, n, pair[0], pair[1], labels, reverse, snaps)
+			if !ok {
+				continue
+			}
+			source := fmt.Sprint(routeSources)
+			for _, f := range anchors[snaps[pair[0]]] {
+				for _, t := range anchors[snaps[pair[1]]] {
+					from, to := g.Nodes[f].ID, g.Nodes[t].ID
+					g.Edges = append(g.Edges, logistics.LogisticsEdge{
+						ID: fmt.Sprintf("%s:%s:%s", mode, from, to), FromNodeID: from, ToNodeID: to,
+						Mode: mode, DistanceKM: d, Geometry: path, Directed: true, Source: source,
+					})
 				}
 			}
 		}
@@ -193,7 +200,7 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 	return ctx.Err()
 }
 
-func (n network) partition(ctx context.Context, anchors map[int][]int) ([]int, error) {
+func (n network) partition(ctx context.Context, anchors map[int][]int, reverse bool) ([]int, error) {
 	labels := make([]int, len(n.points))
 	for i := range labels {
 		labels[i] = -1
@@ -216,7 +223,7 @@ func (n network) partition(ctx context.Context, anchors map[int][]int) ([]int, e
 		}
 		visited[cur.id] = true
 		for _, a := range n.arcs[cur.id] {
-			if visited[a.to] {
+			if visited[a.to] || (!reverse && a.blocked) || (reverse && a.reverseBlocked) {
 				continue
 			}
 			d := cur.distance + a.distance
@@ -240,7 +247,7 @@ type railSearch struct {
 	pending    queue
 }
 
-func (s *railSearch) route(ctx context.Context, n network, from, to int, labels, snaps []int) (float64, []logistics.Coordinates, []string, bool) {
+func (s *railSearch) route(ctx context.Context, n network, from, to int, labels, reverse, snaps []int) (float64, []logistics.Coordinates, []string, bool) {
 	start, target := snaps[from], snaps[to]
 	s.generation++
 	s.seen[start], s.distance[start] = s.generation, 0
@@ -266,7 +273,7 @@ func (s *railSearch) route(ctx context.Context, n network, from, to int, labels,
 			return cur.distance, path, slices.Compact(sources), true
 		}
 		for _, a := range n.arcs[cur.id] {
-			if a.blocked || (labels[a.to] != from && labels[a.to] != to) {
+			if a.blocked || (labels[a.to] != from && reverse[a.to] != to) {
 				continue
 			}
 			d := cur.distance + a.distance

@@ -7,8 +7,16 @@
     "maximum_nodes": 1000
   },
   "inland_regions": "data/transport/inland/index.json",
+  "map_regions": "data/transport/map-regions.json",
   "rail_regions": "data/transport/rail/regions.json",
   "regions": {
+    "interregional": {
+      "interregional": true,
+      "osm": "data/transport/interregional.osm.pbf",
+      "routes": "data/gulf-of-finland-marnet.json",
+      "fairways": "data/gulf-routes.json",
+      "bounds": {"west": 19, "south": 41, "east": 180, "north": 83}
+    },
     "northwestern": {
       "references": "data/transport/northwestern-stations.json",
       "osm": "data/transport/northwestern.osm.pbf",

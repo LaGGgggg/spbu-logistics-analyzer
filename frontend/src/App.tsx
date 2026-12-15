@@ -20,6 +20,7 @@ import { LogoutDialog } from './auth/LogoutDialog'
 import { compareRoutes, type RouteEndpoint, type RouteProfile } from './lib/routePlanner'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
 import { starterGraph, type StarterScenario } from './lib/starterScenarios'
+import { buildSelection } from './lib/localRegion'
 import { unionBounds } from './lib/geo'
 
 function isUnauthorized(e: unknown): boolean {
@@ -69,7 +70,7 @@ function App() {
   )
   const activeBounds = chosenPresets.length ? unionBounds(chosenPresets.map(({ bounds }) => bounds)) : bbox
   const mapRegions = useMemo(() => chosenPresets.length
-    ? chosenPresets.map((preset) => ({ ...preset, geometry: presetGeometry([preset]) }))
+    ? chosenPresets.map((preset) => ({ ...preset, buildId: preset.id, geometry: presetGeometry([preset]) }))
     : regions, [chosenPresets, regions])
   const regionName = mapRegions.map(({ name }) => name).join(' + ') || undefined
 
@@ -183,13 +184,13 @@ function App() {
     setBuiltOptimization(optimization)
 
     try {
-      const selection = chosenIds.length > 1 ? { region_ids: chosenIds } : { bounds: activeBounds }
+      const selection = buildSelection(mapRegions, activeBounds)
       const graphId = await buildGraph(selection, optimization, controller.signal, (jobId) => { jobIdRef.current = jobId })
       const result = await getGraph(graphId, controller.signal)
       if (controller.signal.aborted) return
       setStarter(null)
       setGraph(result)
-      if (result.regions?.length) setRightTab('connections')
+      if (result.regions?.length && getRegionConnections(result, visibleModes).length) setRightTab('connections')
       else if (rightTab !== 'route') setRightTab('statistics')
       handleRightOpenChange(true)
     }
@@ -271,11 +272,11 @@ function App() {
   }, [resetResult])
 
   const handleSelectPlace = useCallback((p: Place, additive = false) => {
-    const picked: MapRegion = { id: String(p.id), name: p.name.split(',')[0], geometry: p.geometry, bounds: p.bounds }
+    const picked: MapRegion = { id: String(p.id), buildId: p.buildId, name: p.name.split(',')[0], geometry: p.geometry, bounds: p.bounds }
     if (!additive) return applyRegions([picked])
-    const exists = regions.some((r) => r.id === picked.id)
-    applyRegions(exists ? regions.filter((r) => r.id !== picked.id) : [...regions, picked])
-  }, [regions, applyRegions])
+    const exists = mapRegions.some((r) => r.id === picked.id)
+    applyRegions(exists ? mapRegions.filter((r) => r.id !== picked.id) : [...mapRegions, picked])
+  }, [mapRegions, applyRegions])
 
   const handleTogglePreset = useCallback((id: string) => {
     resetResult()
