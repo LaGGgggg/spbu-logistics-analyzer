@@ -6,8 +6,7 @@ import type { BBox } from "@/components/map/BBoxDrawer";
 import type { MapRegion } from "@/components/map/MapView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowDownUp, ArrowRight, ClipboardList, Loader2, MapPin, MapPinned, MousePointerSquareDashed, Network, Route, Search, X } from "lucide-react"
-import { starterScenarios, type StarterScenario } from '@/lib/starterScenarios'
+import { Loader2, MapPin, MapPinned, MousePointerSquareDashed, Network, Search, X } from "lucide-react"
 
 const KM_PER_DEGREE = 111.32
 
@@ -34,8 +33,6 @@ const OPTIMIZATION_PRESETS = [
     { value: 0, label: 'Минимальная', hint: 'Все транспортные объекты, включая закрытые и не-грузовые' },
 ]
 
-const scenarioIcons = { compare: Route, return: ArrowDownUp, quote: ClipboardList }
-
 type BuildPanelProps = {
     bbox: BBox | null
     regionName?: string
@@ -56,10 +53,8 @@ type BuildPanelProps = {
     presets: RegionPreset[] | null
     selectedPresetIds: string[]
     onTogglePreset: (id: string) => void
-    starterId?: StarterScenario['id']
-    onOpenStarter?: (scenario: StarterScenario) => void
 }
-export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onPickRegions, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace, presets, selectedPresetIds, onTogglePreset, starterId, onOpenStarter }: BuildPanelProps) {
+export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onPickRegions, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace, presets, selectedPresetIds, onTogglePreset }: BuildPanelProps) {
     const [query, setQuery] = useState('')
     const [places, setPlaces] = useState<Place[]>([])
     const [searching, setSearching] = useState(false)
@@ -91,34 +86,6 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
 
     return (
         <div>
-            {onOpenStarter && (
-                <section className="space-y-3 border-b bg-card p-4" aria-labelledby="starter-heading">
-                    <div className="space-y-1">
-                        <h2 id="starter-heading" className="text-lg font-medium">Спланируйте перевозку</h2>
-                        <p className="text-sm text-muted-foreground">Учебные сценарии для логиста</p>
-                    </div>
-                    <ul className="divide-y border-y">
-                        {starterScenarios.map(scenario => {
-                            const Icon = scenarioIcons[scenario.id]
-                            return (
-                                <li key={scenario.id}>
-                                    <button type="button" aria-current={starterId === scenario.id ? 'true' : undefined}
-                                        className="flex min-h-16 w-full items-center gap-2 border-s-2 border-transparent px-2 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-current:border-s-primary aria-current:bg-muted motion-reduce:transition-none"
-                                        onClick={() => onOpenStarter(scenario)}>
-                                        <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block text-sm font-medium leading-5">{scenario.title}</span>
-                                            <span className="block text-xs leading-4 text-muted-foreground">{scenario.description}</span>
-                                        </span>
-                                        <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                    </button>
-                                </li>
-                            )
-                        })}
-                    </ul>
-                </section>
-            )}
-
             <div className="flex flex-col gap-1 px-4 pt-4">
                 <h2 className="text-lg font-medium">Анализ территории</h2>
                 <p className="text-sm text-muted-foreground">
@@ -128,7 +95,7 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
 
             <div className="flex flex-col p-4 gap-4">
                 <div className="flex flex-col gap-2">
-                    <Button className="h-10" variant={bbox ? 'outline' : 'default'} disabled={building || drawMode} onClick={onPickRegions}>
+                    <Button className="h-10" variant={bbox ? 'outline' : 'default'} disabled={building || drawMode} data-tour="territory" onClick={onPickRegions}>
                         <MapPinned data-icon="inline-start" />
                         Выбрать регионы на карте
                     </Button>
@@ -259,7 +226,7 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                 </div>
 
                 <div className="flex gap-2">
-                    <Button className="h-11 flex-1 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100" disabled={!bbox || building} onClick={onBuild}>
+                    <Button className="h-11 flex-1 disabled:border-border disabled:bg-card disabled:text-muted-foreground disabled:opacity-100" disabled={!bbox || building} data-tour="buildGraph" onClick={onBuild}>
                         {building
                             ? <Loader2 data-icon="inline-start" className="motion-safe:animate-spin" />
                             : <Network data-icon="inline-start" />}

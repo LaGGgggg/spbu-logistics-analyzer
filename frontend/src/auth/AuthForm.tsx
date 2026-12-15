@@ -18,7 +18,7 @@ const MODE_OPTIONS: { value: Mode; label: string }[] = [
 const MIN_PASSWORD_LENGTH = 8
 
 type AuthFormProps = {
-    onSuccess: (user: AuthUser) => void
+    onSuccess: (user: AuthUser, mode: 'login' | 'register') => void
 }
 
 export function AuthForm({ onSuccess }: AuthFormProps) {
@@ -47,7 +47,7 @@ export function AuthForm({ onSuccess }: AuthFormProps) {
         setPending(true)
         try {
             const user = mode === 'login' ? await login(email, password) : await register(email, password)
-            onSuccess(user)
+            onSuccess(user, mode)
         } catch (e) {
             setErrors({ form: e instanceof Error ? e.message : 'Не удалось выполнить вход. Попробуйте ещё раз.' })
         } finally {
