@@ -49,7 +49,9 @@ func (s Source) loadParts(ctx context.Context, region logistics.Region) (logisti
 		}
 		return logistics.Dataset{}, err
 	}
-	return combineParts(parts), nil
+	data := combineParts(parts)
+	data.Warnings = append(data.Warnings, "Нет общей выгрузки. Транзит за пределами выбранных областей может отсутствовать.")
+	return data, nil
 }
 
 func combineParts(parts []logistics.Dataset) logistics.Dataset {
@@ -110,6 +112,5 @@ func combineParts(parts []logistics.Dataset) logistics.Dataset {
 	}
 	slices.Sort(data.Sources)
 	data.Sources = slices.Compact(data.Sources)
-	data.Warnings = append(data.Warnings, "Нет общей выгрузки. Транзит за пределами выбранных областей может отсутствовать.")
 	return data
 }

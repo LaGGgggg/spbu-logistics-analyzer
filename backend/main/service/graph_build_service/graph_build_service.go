@@ -56,7 +56,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			return g, err
 		}
 
-		if !containsFacility(region, f.Coordinates) {
+		if !region.Bounds.Contains(f.Coordinates) {
 			continue
 		}
 
@@ -83,7 +83,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			continue
 		}
 
-		if ref.Coordinates != nil && !containsFacility(region, *ref.Coordinates) {
+		if ref.Coordinates != nil && !region.Bounds.Contains(*ref.Coordinates) {
 			continue
 		}
 
@@ -159,9 +159,6 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 		}
 	}
 
-	if len(g.Regions) >= 2 {
-		pruneTransit(&g)
-	}
 	condense(&g, policy.MaximumNodes)
 
 	CalculateMetrics(&g)

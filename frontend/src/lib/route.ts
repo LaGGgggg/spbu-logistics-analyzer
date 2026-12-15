@@ -20,23 +20,27 @@ export function findShortestRoute(
     endId: string,
     allowedModes?: ReadonlySet<TransportMode>,
 ): GraphRoute | null {
+    if (startId === endId && graph.nodes.some(node => node.id === startId)) {
+        return { nodeIds: [startId], segments: [], distanceKm: 0 }
+    }
+    return findShortestRouteBetween(graph, [startId], [endId], allowedModes)
+}
+
+export function findShortestRouteBetween(
+    graph: LogisticsGraph,
+    startIds: readonly string[],
+    endIds: readonly string[],
+    allowedModes?: ReadonlySet<TransportMode>,
+): GraphRoute | null {
     const neighbors = new Map<string, RouteSegment[]>()
 
     for (const node of graph.nodes) {
         neighbors.set(node.id, [])
     }
 
-    if (!neighbors.has(startId) || !neighbors.has(endId)) {
-        return null
-    }
-
-    if (startId === endId) {
-        return {
-            nodeIds: [startId],
-            segments: [],
-            distanceKm: 0,
-        }
-    }
+    const starts = new Set(startIds.filter(id => neighbors.has(id)))
+    const ends = new Set(endIds.filter(id => neighbors.has(id) && !starts.has(id)))
+    if (!starts.size || !ends.size) return null
 
     for (const edge of graph.edges) {
         if (allowedModes && !allowedModes.has(edge.mode)) continue
@@ -65,9 +69,10 @@ export function findShortestRoute(
         }
     }
 
-    const distances = new Map<string, number>([[startId, 0]])
+    const distances = new Map([...starts].map(id => [id, 0]))
     const previous = new Map<string, RouteSegment>()
-    const pending = new Set<string>([startId])
+    const pending = new Set(starts)
+    let endId: string | undefined
 
     while (pending.size > 0) {
         let currentId: string | undefined
@@ -83,7 +88,10 @@ export function findShortestRoute(
         }
 
         if (currentId === undefined) return null
-        if (currentId === endId) break
+        if (ends.has(currentId)) {
+            endId = currentId
+            break
+        }
 
         pending.delete(currentId)
 
@@ -100,6 +108,7 @@ export function findShortestRoute(
         }
     }
 
+    if (endId === undefined) return null
     const distanceKm = distances.get(endId)
     if (distanceKm === undefined) return null
 
@@ -107,7 +116,7 @@ export function findShortestRoute(
     const segments: RouteSegment[] = []
     let nodeId = endId
 
-    while (nodeId !== startId) {
+    while (!starts.has(nodeId)) {
         const segment = previous.get(nodeId)
         if (!segment) return null
 
@@ -118,7 +127,7 @@ export function findShortestRoute(
     segments.reverse()
 
     return {
-        nodeIds: [startId, ...segments.map((segment) => segment.toNodeId)],
+        nodeIds: [nodeId, ...segments.map((segment) => segment.toNodeId)],
         segments,
         distanceKm,
     }

@@ -182,7 +182,9 @@ func TestBundledRegionsWithDefaultFilters(t *testing.T) {
 }
 
 func TestMapRailRegionsWithoutNetwork(t *testing.T) {
-	source := offlineSource(t)
+	catalog := offlineSource(t).Catalog
+	catalog.CacheDirectory = ""
+	source := osmdata.NewSource(catalog)
 	builder := graph_build_service.Service{Policy: source.Catalog.Policy, Source: source}
 	count := 0
 	for id, files := range source.Catalog.Regions {
@@ -260,6 +262,13 @@ func TestInterregionalColdBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(g.Nodes) != g.Coverage.Accepted || len(g.Nodes) <= 3000 {
+		t.Fatalf("large routes must retain every accepted station: %d of %d", len(g.Nodes), g.Coverage.Accepted)
+	}
+	if g.Metrics == nil || len(g.Metrics.PowerLoad) != len(g.Nodes) || len(g.Metrics.Betweenness) != 0 || len(g.Metrics.Closeness) != 0 {
+		t.Fatal("large graphs should keep degree and omit exact all-pairs centrality")
+	}
+
 	links := map[string][]string{}
 	for _, e := range g.Edges {
 		if e.Mode == logistics.TransportRail {
@@ -291,15 +300,16 @@ func TestInterregionalColdBuild(t *testing.T) {
 	}
 }
 
-func TestSamaraOrenburgNoRemoteDetours(t *testing.T) {
+func TestSamaraOrenburgFullTransit(t *testing.T) {
 	for _, ids := range [][]string{{"map-84", "map-33"}, {"map-84", "map-33", "map-51"}} {
 		t.Run(fmt.Sprint(ids), func(t *testing.T) { checkVolgaRoutes(t, ids) })
 	}
 }
 
-func checkVolgaRoutes(t *testing.T, ids []string) {
+func buildMapRegions(t *testing.T, ids []string) (logistics.Region, logistics.LogisticsGraph) {
+	t.Helper()
 	source := offlineSource(t)
-	region := logistics.Region{ID: "regions-volga", Name: "Самарская и Оренбургская области"}
+	region := logistics.Region{ID: "regions-test", Name: "Выбор на карте"}
 	for _, id := range ids {
 		r, ok := source.MapRegion(id)
 		if !ok {
@@ -325,17 +335,44 @@ func checkVolgaRoutes(t *testing.T, ids []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, node := range g.Nodes {
-		if len(node.RegionIDs) == 0 {
-			t.Fatalf("unexpected station outside selection: %s", node.Name)
-		}
+	return region, g
+}
+
+func TestInterregionalRailContinuity(t *testing.T) {
+	for _, tc := range []struct {
+		ids      []string
+		from, to string
+	}{
+		{[]string{"map-83", "map-44"}, "Пермь II", "Нижний Бестях"},
+		{[]string{"map-52", "map-53"}, "Екатеринбург-Пассажирский", "Сургут"},
+		{[]string{"map-2", "map-47"}, "Псков-Пассажирский", "Красноярск"},
+		{[]string{"map-84", "map-57"}, "Самара", "Казань-Пассажирская"},
+		{[]string{"map-84", "map-52"}, "Самара", "Екатеринбург-Пассажирский"},
+		{[]string{"map-83", "map-47", "map-44"}, "Пермь II", "Нижний Бестях"},
+	} {
+		t.Run(tc.from+"-"+tc.to, func(t *testing.T) {
+			_, g := buildMapRegions(t, tc.ids)
+			requireConnections(t, g, logistics.TransportRail, tc.from, tc.to)
+			requireConnections(t, g, logistics.TransportRail, tc.to, tc.from)
+		})
 	}
-	for _, edge := range g.Edges {
-		for _, point := range edge.Geometry {
-			if !region.Bounds.Contains(point) {
-				t.Fatalf("remote detour on %s via %+v", edge.ID, point)
-			}
-		}
+}
+
+func checkVolgaRoutes(t *testing.T, ids []string) {
+	region, g := buildMapRegions(t, ids)
+	if !slices.ContainsFunc(g.Nodes, func(node logistics.LogisticsNode) bool {
+		return len(node.RegionIDs) == 0 && region.Bounds.Contains(node.Coordinates)
+	}) {
+		t.Fatal("missing stations between the selected region outlines")
+	}
+	// The graph retains the geometry of routes even past the edge of
+	// the enclosing rectangle.
+	if !slices.ContainsFunc(g.Edges, func(edge logistics.LogisticsEdge) bool {
+		return edge.Mode == logistics.TransportRail && slices.ContainsFunc(edge.Geometry, func(point logistics.Coordinates) bool {
+			return !region.Bounds.Contains(point)
+		})
+	}) {
+		t.Error("transit outside the selected bounds was discarded")
 	}
 	requireConnections(t, g, logistics.TransportRail, "Самара", "Кинель", "Бузулук", "Оренбург", "Орск")
 	requireConnections(t, g, logistics.TransportRail, "Оренбург", "Самара")

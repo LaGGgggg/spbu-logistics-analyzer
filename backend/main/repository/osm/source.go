@@ -307,6 +307,10 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 		dataset.Warnings = append(dataset.Warnings, "Для водных маршрутов используются доступные линии OpenStreetMap.")
 	}
 
+	if files.RailOnly {
+		dataset = s.extendRailNetwork(ctx, dataset, region.Bounds)
+	}
+
 	return dataset, ctx.Err()
 }
 
