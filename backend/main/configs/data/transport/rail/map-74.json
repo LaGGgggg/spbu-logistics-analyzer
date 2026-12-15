@@ -1,0 +1,17 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "330396120"}], "name": "Кущуба", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 301909)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "330398316"}], "name": "Кошта", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 302600)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "673467133"}], "name": "Великий Устюг", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 299709)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "678583818"}], "name": "Сусоловка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 273200)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1352582875"}], "name": "Ломоватка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 299003)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1362535810"}], "name": "Череповец-Пристань", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 302403)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1478207190"}], "name": "Чагода", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 043504)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1837294666"}], "name": "Красавино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 299605)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1873045725"}], "name": "Вохтога", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 303603)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2012534823"}], "name": "Огарево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 043608)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "5345175529"}], "name": "Череповец II", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 302507)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8010030684"}], "name": "Вологда I", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 300107)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8010056285"}], "name": "Сухона", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 300605)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8010056287"}], "name": "Кадниковский", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 301307)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8010056288"}], "name": "Вожега", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 301400)"}
+]

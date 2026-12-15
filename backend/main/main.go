@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -16,6 +15,7 @@ import (
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/config"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/logistics_repository"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/osm"
+	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/auth_service"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/graph_build_service"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/logistics_service"
 )
@@ -56,6 +56,14 @@ func run() error {
 
 	defer stop()
 
+	source := osmdata.NewSource(catalog)
+	if len(os.Args) > 1 {
+		if len(os.Args) != 2 || os.Args[1] != "prepare" {
+			return fmt.Errorf("usage: %s [prepare]", os.Args[0])
+		}
+		return source.Prepare(ctx, true)
+	}
+
 	startup, cancel := context.WithTimeout(ctx, 15*time.Second)
 
 	defer cancel()
@@ -76,26 +84,30 @@ func run() error {
 
 	defer release()
 
-	source := osmdata.Source{Catalog: catalog}
+	go func() {
+		if err := source.Prepare(ctx, false); err != nil && ctx.Err() == nil {
+			slog.Warn("OSM preparation failed", "error", err)
+		}
+	}()
+	manager := &logistics_service.WorkerService{
+		Repository:   repository,
+		Builder:      graph_build_service.Service{Source: source, Policy: catalog.Policy},
+		Workers:      cfg.Workers,
+		JobsReady:    repository.JobsReady(),
+		PollInterval: time.Second,
+		BuildTimeout: cfg.BuildTimeout,
+	}
 	service := logistics_service.NewService(repository, source)
-	manager := &logistics_service.WorkerService{Repository: repository, Updates: service, Builder: graph_build_service.Service{Source: source, Policy: catalog.Policy}, Workers: cfg.Workers, PollInterval: time.Second, BuildTimeout: cfg.BuildTimeout}
+	manager.JobNotifier = service
+	service.SetActiveBuildCanceller(manager)
+	auth := auth_service.NewService(repository)
 	workerDone := make(chan error, 1)
 
 	go func() {
 		workerDone <- manager.Run(ctx)
 	}()
 
-	server := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewRouter(service),
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      35 * time.Second,
-		IdleTimeout:       time.Minute,
-		BaseContext: func(net.Listener) context.Context {
-			return ctx
-		},
-	}
+	server := &http.Server{Addr: cfg.HTTPAddr, Handler: httpapi.NewRouter(service, auth, httpapi.AuthOptions{SecureCookies: cfg.SecureCookies, CookieDomain: cfg.CookieDomain}), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: time.Minute}
 	serverDone := make(chan error, 1)
 
 	go func() {

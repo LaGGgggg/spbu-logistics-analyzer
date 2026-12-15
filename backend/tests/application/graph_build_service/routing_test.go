@@ -2,69 +2,68 @@ package graph_build_service_test
 
 import (
 	"context"
-	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/graph_build_service"
 )
 
-func TestRegionalRoutingKeepsDirectionGeometryAndIndependentOrigins(t *testing.T) {
+func TestRailEdgesConnectOnlyAdjacentFacilities(t *testing.T) {
 
-	for _, directed := range []bool{false, true} {
-		t.Run(fmt.Sprint("oneway=", directed), func(t *testing.T) {
-			points := []logistics.TrackPoint{}
-			features := []logistics.Feature{}
-
-			for i := range 5 {
-				coordinate := logistics.Coordinates{Longitude: 30 + float64(i)*0.01, Latitude: 60}
-				points = append(points, logistics.TrackPoint{ID: fmt.Sprint("p", i), Coordinates: coordinate})
-
-				if i%2 == 0 {
-					features = append(features, logistics.Feature{ExternalID: logistics.ExternalID{Namespace: logistics.ExternalOSMNode, Value: fmt.Sprint(i + 1)}, Coordinates: coordinate, Tags: map[string]string{"industrial": "logistics", "cargo": "yes"}})
-				}
-			}
-
-			builder := graph_build_service.Service{Policy: logistics.DefaultFreightPolicy(), Source: fixtureSource{dataset: logistics.Dataset{Features: features, Tracks: []logistics.Track{{ID: "main", Mode: logistics.TransportRoad, Points: points, OneWay: directed}}}}}
-			graph, err := builder.Build(context.Background(), logistics.Region{ID: "r", Name: "r", Bounds: logistics.Bounds{West: 29, South: 59, East: 31, North: 61}})
-
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			wantEdges := 4
-
-			if directed {
-				wantEdges = 2
-			}
-
-			if len(graph.Edges) != wantEdges {
-				t.Fatalf("origins reused stale distances: %+v", graph.Edges)
-			}
-
-			for _, edge := range graph.Edges {
-				if len(edge.Geometry) != 3 || edge.DistanceKM <= 0 || edge.Source != "[main]" {
-					t.Fatalf("route geometry/source lost: %+v", edge)
-				}
-
-				if directed && edge.FromNodeID >= edge.ToNodeID {
-					t.Fatalf("oneway ignored: %+v", edge)
-				}
-			}
-		})
+	reference := func(id string, lon, lat float64) logistics.Reference {
+		c := logistics.Coordinates{Longitude: lon, Latitude: lat}
+		return logistics.Reference{ExternalIDs: []logistics.ExternalID{{Namespace: logistics.ExternalOSMNode, Value: id}}, Modes: []logistics.TransportMode{logistics.TransportRail}, Cargo: true, Source: "test", Coordinates: &c}
 	}
-}
 
-func TestCompactNetworkRejectsConflictingCoordinates(t *testing.T) {
+	point := func(id string, lon, lat float64) logistics.TrackPoint {
+		return logistics.TrackPoint{ID: id, Coordinates: logistics.Coordinates{Longitude: lon, Latitude: lat}}
+	}
 
-	coordinate := logistics.Coordinates{Longitude: 30, Latitude: 60}
-	feature := logistics.Feature{ExternalID: logistics.ExternalID{Namespace: logistics.ExternalOSMNode, Value: "1"}, Coordinates: coordinate, Tags: map[string]string{"industrial": "logistics", "cargo": "yes"}}
-	tracks := []logistics.Track{{ID: "bad", Mode: logistics.TransportRoad, Points: []logistics.TrackPoint{{ID: "same", Coordinates: coordinate}, {ID: "same", Coordinates: logistics.Coordinates{Longitude: 31, Latitude: 60}}}}}
-	builder := graph_build_service.Service{Policy: logistics.DefaultFreightPolicy(), Source: fixtureSource{dataset: logistics.Dataset{Features: []logistics.Feature{feature}, Tracks: tracks}}}
-	_, err := builder.Build(context.Background(), logistics.Region{ID: "r", Name: "r", Bounds: logistics.Bounds{West: 29, South: 59, East: 32, North: 61}})
+	mainline := logistics.Track{ID: "osm_way:main", Mode: logistics.TransportRail, Points: []logistics.TrackPoint{
+		point("m1", 30.000, 60.000),
+		point("m2", 30.010, 60.000),
+		point("m3", 30.020, 60.000),
+		point("m4", 30.030, 60.000),
+		point("m5", 30.040, 60.000),
+	}}
+	siding := logistics.Track{ID: "osm_way:siding", Mode: logistics.TransportRail, Points: []logistics.TrackPoint{
+		point("m3", 30.020, 60.000),
+		point("s1", 30.020, 60.003),
+	}}
 
-	if err == nil || !strings.Contains(err.Error(), "conflicting track point") {
-		t.Fatalf("conflicting network identity accepted: %v", err)
+	dataset := logistics.Dataset{
+		Tracks: []logistics.Track{mainline, siding},
+		References: []logistics.Reference{
+			reference("west", 30.000, 60.000),
+			reference("middle", 30.020, 60.003),
+			reference("east", 30.040, 60.000),
+		},
+	}
+
+	p := graph_build_service.Service{Policy: logistics.DefaultFreightPolicy(), Source: fixtureSource{dataset}}
+	g, err := p.Build(context.Background(), logistics.Region{ID: "r", Name: "r", Bounds: logistics.Bounds{West: 29, East: 31, South: 59, North: 61}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pairs := map[string]bool{}
+
+	for _, edge := range g.Edges {
+		pairs[edge.FromNodeID+"->"+edge.ToNodeID] = true
+	}
+
+	for _, want := range []string{"osm_node:west->osm_node:middle", "osm_node:middle->osm_node:west", "osm_node:middle->osm_node:east", "osm_node:east->osm_node:middle"} {
+		if !pairs[want] {
+			t.Errorf("missing direct edge %s; edges=%v", want, pairs)
+		}
+	}
+
+	if pairs["osm_node:west->osm_node:east"] || pairs["osm_node:east->osm_node:west"] {
+		t.Errorf("terminals with an intermediate facility must not link directly; edges=%v", pairs)
+	}
+
+	if len(g.Edges) != 4 {
+		t.Fatalf("edges=%+v", g.Edges)
 	}
 }

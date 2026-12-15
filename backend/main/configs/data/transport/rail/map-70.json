@@ -1,0 +1,13 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "322875835"}], "name": "Савино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 319300)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "661394949"}], "name": "Кинешма", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 316707)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "695153855"}], "name": "Заволжск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 305806)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "701070222"}], "name": "Шуя", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 319003)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "913870484"}], "name": "Гаврилов Посад", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 317606)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "913877600"}], "name": "Кохма", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 318908)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "913877604"}], "name": "Горино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 318806)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "913877620"}], "name": "Тейково", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 318100)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "995406640"}], "name": "Фурманов", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 316001)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "995452930"}], "name": "Ермолино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 316302)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3982012978"}], "name": "Иваново-Сортировочное", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 318609)"}
+]

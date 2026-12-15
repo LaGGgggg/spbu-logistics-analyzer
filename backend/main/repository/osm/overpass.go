@@ -2,37 +2,62 @@ package osmdata
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/xml"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
+	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/logistics_service"
 )
+
+func bufferedBounds(b logistics.Bounds, snapKM float64) logistics.Bounds {
+	if snapKM <= 0 {
+		return b
+	}
+
+	latitude := snapKM / 111.19508
+	south := math.Max(-90, b.South-latitude)
+	north := math.Min(90, b.North+latitude)
+	scale := math.Cos(math.Max(math.Abs(south), math.Abs(north)) * math.Pi / 180)
+	longitude := 180.0
+
+	if scale > 1e-9 {
+		longitude = latitude / scale
+	}
+
+	return logistics.Bounds{West: math.Max(-180, b.West-longitude), South: south, East: math.Min(180, b.East+longitude), North: north}
+}
 
 func areaQuery(b logistics.Bounds) string {
 
 	bbox := fmt.Sprintf("(%g,%g,%g,%g)", b.South, b.West, b.North, b.East)
+	const riverOrCanal = `way["waterway"~"^(river|canal)$"]`
 	selectors := []string{
-		`nwr["railway"~"^(station|yard|container_terminal)$"]`,
-		`nwr["industrial"~"^(warehouse|logistics|port|intermodal_freight_terminal)$"]`,
-		`nwr["cargo"]`, `nwr["port"]`, `nwr["harbour"="yes"]`, `nwr["landuse"="port"]`,
-		`nwr["aeroway"~"^(aerodrome|cargo|cargo_terminal|terminal)$"]`,
-		`nwr["building"="warehouse"]`, `nwr["man_made"="distribution_centre"]`,
-		`way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|service|living_street)$"]`,
-		`way["railway"="rail"]`, `way["waterway"~"^(river|canal)$"]`,
+		`nwr["railway"~"^(station|halt|yard|container_terminal)$"]`,
+		`nwr["industrial"~"^(port|intermodal_freight_terminal)$"]`,
+		`nwr["amenity"="ferry_terminal"]`, `nwr["cargo"]`, `nwr["port"]`, `nwr["harbour"="yes"]`, `nwr["landuse"="port"]`,
+		`way["railway"="rail"]`, `way["waterway"="fairway"]`,
+		`way["seamark:type"="recommended_track"]`,
+		riverOrCanal + fmt.Sprintf(`["CEMT"~"^(%s)$",i]`, strings.Join(inlandWaterwayClasses, "|")),
+		riverOrCanal + fmt.Sprintf(`["ship"~"^(%s)$"]`, strings.Join(permittedShipAccess, "|")),
+		riverOrCanal + `["boat"="yes"]`,
+		riverOrCanal + `["motorboat"="yes"]`,
 	}
-	q := "[out:xml][timeout:180];("
+	q := "[out:xml][timeout:12];("
 
 	for _, selector := range selectors {
 		q += selector + bbox + ";"
 	}
 
-	return q + ");(._;>>;);out body;"
+	return q + ");(._;>>;);out body qt;"
 }
 
 func (s Source) downloadArea(ctx context.Context, region logistics.Region) (string, error) {
@@ -50,7 +75,9 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 		return "", fmt.Errorf("overpass source is not configured")
 	}
 
-	path := filepath.Join(s.Catalog.CacheDirectory, region.ID+".osm")
+	query := areaQuery(bufferedBounds(region.Bounds, max(s.Catalog.Policy.MaximumSnapKM, s.Catalog.Policy.MaximumWaterSnapKM)))
+	checksum := sha256.Sum256([]byte(s.Catalog.OverpassURL + "\n" + query))
+	path := filepath.Join(s.Catalog.CacheDirectory, fmt.Sprintf("area-%x.osm", checksum[:16]))
 	lock, _ := downloads.LoadOrStore(path, make(chan struct{}, 1))
 	semaphore := lock.(chan struct{})
 
@@ -70,7 +97,9 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 		return "", err
 	}
 
-	form := url.Values{"data": {areaQuery(region.Bounds)}}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	form := url.Values{"data": {query}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.Catalog.OverpassURL, strings.NewReader(form.Encode()))
 
 	if err != nil {
@@ -82,13 +111,13 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 	resp, err := http.DefaultClient.Do(req)
 
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", logistics_service.ErrOverpassUnavailable, err)
 	}
 
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("overpass HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("%w: HTTP %d", logistics_service.ErrOverpassUnavailable, resp.StatusCode)
 	}
 
 	if err := os.MkdirAll(s.Catalog.CacheDirectory, 0755); err != nil {
@@ -167,7 +196,7 @@ func validateOverpass(ctx context.Context, path string) error {
 			}
 
 			if e.Name.Local == "remark" || e.Name.Local == "error" {
-				return fmt.Errorf("overpass returned an incomplete result or runtime error")
+				return fmt.Errorf("%w: incomplete response or runtime error", logistics_service.ErrOverpassUnavailable)
 			}
 		}
 	}

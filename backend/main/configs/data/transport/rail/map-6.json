@@ -1,0 +1,6 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "1835028082"}], "name": "Моздок", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 539306)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2943222738"}], "name": "Алагир", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 538407)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3427269328"}], "name": "Эльхотово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 538106)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3999413605"}], "name": "Луковский", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 539202)"}
+]

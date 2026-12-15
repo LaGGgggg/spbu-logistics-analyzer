@@ -1,0 +1,19 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "286545064"}], "name": "Гвардейск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 101803)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "365143349"}], "name": "Ладушкин", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 102609)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "471854590"}], "name": "Рябиновка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 104202)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "534436535"}], "name": "Переславское-Западное", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 103705)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "534448375"}], "name": "Пионерский Курорт", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 103809)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "922433788"}], "name": "Калининград-Сортировочный", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 100001)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1016050663"}], "name": "Нестеров", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 100500)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1409641082"}], "name": "Гусев", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 100707)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1666471073"}], "name": "Черняховск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 100800)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1843828448"}], "name": "Шиповка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 103103)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2001287734"}], "name": "Балтийск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 103404)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2001306962"}], "name": "Неман-Новый", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 104905)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2001306992"}], "name": "Советск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 104801)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2001333384"}], "name": "Владимиров", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 102401)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2001381540"}], "name": "Балтийский Лес", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 103207)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2012751820"}], "name": "Кутузово-Новое", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 104303)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "6030765411"}], "name": "Мамоново", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 102702)"}
+]

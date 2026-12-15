@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-const MaxJobWait = 25 * time.Second
+const MaxJobWait = 5 * time.Second
 
 type JobNotifier interface {
 	NotifyJobChanged(string)
@@ -69,7 +69,7 @@ func (s *Service) WaitJob(ctx context.Context, id string, after time.Time, wait 
 
 	job, err := s.GetJob(ctx, id)
 
-	if err != nil || !job.UpdatedAt.Equal(after) || job.Status == Completed || job.Status == Failed {
+	if err != nil || !job.UpdatedAt.Equal(after) || job.Status == Completed || job.Status == Failed || job.Status == Cancelled {
 		return job, err
 	}
 

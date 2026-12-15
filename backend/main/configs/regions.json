@@ -1,19 +1,46 @@
 [
   {
     "id": "spb-leningrad",
+    "geometry_file": "data/regions/spb-leningrad.geojson",
     "name": "Санкт-Петербург и Ленинградская область",
-    "bounds": {"west": 27.4, "south": 58.4, "east": 35.7, "north": 61.4}
+    "bounds": {"west": 26.8, "south": 58.4, "east": 35.7, "north": 61.4}
+  },
+  {
+    "id": "krasnoyarsk-krai",
+    "geometry_file": "data/regions/krasnoyarsk-krai.geojson",
+    "name": "Красноярский край",
+    "bounds": {"west": 76.05, "south": 51.0, "east": 114.0, "north": 82.0}
   },
   {
     "id": "pskov",
+    "geometry_file": "data/regions/pskov.geojson",
     "name": "Псковская область",
     "source_id": "northwestern",
-    "bounds": {"west": 27.31, "south": 55.58, "east": 31.52, "north": 59.03}
+    "bounds": {"west": 27.31, "south": 55.578, "east": 31.52, "north": 59.03}
   },
   {
     "id": "novgorod",
+    "geometry_file": "data/regions/novgorod.geojson",
     "name": "Новгородская область",
     "source_id": "northwestern",
-    "bounds": {"west": 29.61, "south": 56.90, "east": 36.24, "north": 59.44}
+    "bounds": {"west": 29.61, "south": 56.9, "east": 36.24, "north": 59.44}
+  },
+  {
+    "id": "khmao",
+    "geometry_file": "data/regions/khmao.geojson",
+    "name": "Ханты-Мансийский автономный округ — Югра",
+    "bounds": {"west": 59.223, "south": 58.589, "east": 85.974, "north": 65.717}
+  },
+  {
+    "id": "tyumen",
+    "geometry_file": "data/regions/tyumen.geojson",
+    "name": "Тюменская область",
+    "bounds": {"west": 64.829, "south": 55.133, "east": 75.159, "north": 59.989}
+  },
+  {
+    "id": "komi",
+    "geometry_file": "data/regions/komi.geojson",
+    "name": "Республика Коми",
+    "bounds": {"west": 45.427, "south": 59.209, "east": 66.206, "north": 68.43}
   }
 ]

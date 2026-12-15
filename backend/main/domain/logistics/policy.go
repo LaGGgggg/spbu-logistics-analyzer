@@ -7,23 +7,84 @@ import (
 	"unicode"
 )
 
+// MaximumOptimization is the strictest filtering level: only confirmed freight
+// facilities survive, which is the behaviour of the analyzer before the
+// optimization degree was introduced.
+const MaximumOptimization = 100
+
 type FreightPolicy struct {
-	RouteGeometryToleranceM float64 `json:"route_geometry_tolerance_m"`
-	MinimumWarehouseAreaM2  float64 `json:"minimum_warehouse_area_m2"`
-	MaximumSnapKM           float64 `json:"maximum_snap_km"`
+	MaximumSnapKM      float64 `json:"maximum_snap_km"`
+	MaximumWaterSnapKM float64 `json:"maximum_water_snap_km,omitempty"`
+	Optimization       int     `json:"optimization"`
+
+	// MaximumNodes caps the graph size: when classification accepts more
+	// facilities, nearby clusters are condensed into single weighted nodes.
+	// Zero disables condensation.
+	MaximumNodes int `json:"maximum_nodes"`
 }
 
 func DefaultFreightPolicy() FreightPolicy {
-	return FreightPolicy{MinimumWarehouseAreaM2: 10000, MaximumSnapKM: 1, RouteGeometryToleranceM: 10}
+	return FreightPolicy{MaximumSnapKM: 1, Optimization: MaximumOptimization, MaximumNodes: 500}
 }
 
 func (p FreightPolicy) Validate() error {
 
-	if !inRange(p.RouteGeometryToleranceM, 0, 1000) || !inRange(p.MinimumWarehouseAreaM2, 0, 1e12) || !inRange(p.MaximumSnapKM, 0.001, 10) {
+	if !inRange(p.MaximumSnapKM, 0.001, 10) || !inRange(float64(p.Optimization), 0, MaximumOptimization) || !inRange(float64(p.MaximumNodes), 0, 1e6) {
 		return fmt.Errorf("invalid freight policy")
 	}
 
+	if p.MaximumWaterSnapKM != 0 && !inRange(p.MaximumWaterSnapKM, 0.001, 10) {
+		return fmt.Errorf("invalid water snap distance")
+	}
+
 	return nil
+}
+
+// The application uses the operational network by default. A strict
+// freight-only policy is still available for capacity analysis.
+const NetworkOptimization = 75
+
+func (p FreightPolicy) maxTier() int {
+	switch {
+	case p.Optimization > NetworkOptimization:
+		return 0 // confirmed freight
+	case p.Optimization > 50:
+		return 1 // named stations, stops, ports and ferry terminals
+	case p.Optimization > 0:
+		return 2 // other transport facilities
+	default:
+		return 3 // include disused and technical objects
+	}
+}
+
+func candidateTier(t map[string]string) int {
+
+	if t["disused"] == "yes" || t["abandoned"] == "yes" || t["military"] != "" || t["railway"] == "subway" || t["station"] == "subway" || t["station"] == "light_rail" || t["station"] == "tram" || t["subway"] == "yes" || t["tram"] == "yes" || t["seamark:harbour:category"] == "naval" || t["port"] == "fishing" || t["port"] == "roro" || t["leisure"] == "marina" {
+		return 3
+	}
+
+	cargo := t["freight"] == "yes" || (t["cargo"] != "" && t["cargo"] != "no" && t["cargo"] != "passengers")
+
+	if t["railway"] == "container_terminal" || t["industrial"] == "intermodal_freight_terminal" || (t["railway"] == "station" && cargo) || (t["railway"] == "yard" && (cargo || t["railway:yard:purpose"] == "intermodal" || t["railway:yard:purpose"] == "transloading")) {
+		return 0
+	}
+
+	if t["port"] == "cargo" || (cargo && (t["industrial"] == "port" || t["landuse"] == "port" || t["harbour"] == "yes")) {
+		return 0
+	}
+
+	if strings.TrimSpace(t["name"]) != "" && (t["railway"] == "station" || t["railway"] == "halt" || isPort(t)) {
+		return 1
+	}
+	if t["railway"] == "station" || t["railway"] == "halt" || t["railway"] == "yard" || isPort(t) {
+		return 2
+	}
+	return 3
+}
+
+func isPort(t map[string]string) bool {
+	return t["industrial"] == "port" || t["landuse"] == "port" || t["harbour"] == "yes" ||
+		t["amenity"] == "ferry_terminal" || (t["port"] != "" && t["port"] != "no")
 }
 
 // ESRKey matches physical stations by the first four digits. Service records
@@ -68,13 +129,12 @@ func FeatureIDs(f Feature) []ExternalID {
 func (p FreightPolicy) Classify(f Feature, references []Reference) (LogisticsNode, bool) {
 
 	t := f.Tags
-
-	if t["disused"] == "yes" || t["abandoned"] == "yes" || t["military"] != "" || t["railway"] == "subway" || t["station"] == "subway" || t["port"] == "fishing" || t["port"] == "roro" || t["leisure"] == "marina" {
-		return LogisticsNode{}, false
-	}
+	tier := candidateTier(t)
 
 	ids := FeatureIDs(f)
-	node := LogisticsNode{ID: string(f.ExternalID.Namespace) + ":" + f.ExternalID.Value, Name: t["name"], Coordinates: f.Coordinates, ExternalIDs: ids, Sources: []string{"osm"}}
+	node := LogisticsNode{ID: string(f.ExternalID.Namespace) + ":" + f.ExternalID.Value, Name: t["name"], Coordinates: f.Coordinates, ExternalIDs: ids, Sources: []string{"osm"}, Weight: 1}
+
+	referenceMatched := false
 
 	for _, ref := range references {
 		if !ref.Cargo {
@@ -95,6 +155,7 @@ func (p FreightPolicy) Classify(f Feature, references []Reference) (LogisticsNod
 			continue
 		}
 
+		referenceMatched = true
 		node.Modes = append(node.Modes, ref.Modes...)
 		node.ExternalIDs = append(node.ExternalIDs, ref.ExternalIDs...)
 		node.Sources = append(node.Sources, ref.Source)
@@ -111,43 +172,45 @@ func (p FreightPolicy) Classify(f Feature, references []Reference) (LogisticsNod
 	cargo := t["freight"] == "yes" || (t["cargo"] != "" && t["cargo"] != "no" && t["cargo"] != "passengers")
 
 	if t["railway"] == "container_terminal" || t["industrial"] == "intermodal_freight_terminal" || (t["railway"] == "station" && cargo) || (t["railway"] == "yard" && (cargo || t["railway:yard:purpose"] == "intermodal" || t["railway:yard:purpose"] == "transloading")) {
-		node.Modes = append(node.Modes, TransportRail, TransportRoad)
+		node.Modes = append(node.Modes, TransportRail)
 		node.Kind = "freight_terminal"
 	}
 
 	port := t["port"] == "cargo" || (cargo && (t["industrial"] == "port" || t["landuse"] == "port" || t["harbour"] == "yes"))
 
 	if port {
-		mode := TransportSea
-
-		if t["port:type"] == "inland_port" {
-			mode = TransportRiver
-		}
-
-		if t["port:type"] == "dryport" {
-			mode = TransportRail
-		}
-
-		node.Modes = append(node.Modes, mode, TransportRoad)
+		node.Modes = append(node.Modes, portMode(t))
 		node.Kind = "port"
 	}
 
-	if t["aeroway"] == "cargo" || t["aeroway"] == "cargo_terminal" || (cargo && (t["aeroway"] == "aerodrome" || t["aeroway"] == "terminal")) {
-		node.Modes = append(node.Modes, TransportAir, TransportRoad)
-		node.Kind = "cargo_airport"
-	}
+	if len(node.Modes) == 0 && p.maxTier() >= 1 {
+		if t["railway"] != "" && t["railway"] != "rail" {
+			node.Modes = append(node.Modes, TransportRail)
+			node.Kind = "railway_station"
+			if t["railway"] == "halt" {
+				node.Kind = "railway_halt"
+			} else if t["railway"] != "station" {
+				node.Kind = "railway_infrastructure"
+			}
+		}
 
-	warehouse := t["building"] == "warehouse" || t["industrial"] == "warehouse" || t["industrial"] == "logistics" || t["man_made"] == "distribution_centre"
+		if isPort(t) {
+			node.Modes = append(node.Modes, portMode(t))
 
-	if warehouse && (cargo || t["man_made"] == "distribution_centre" || f.AreaM2 >= p.MinimumWarehouseAreaM2) {
-		node.Modes = append(node.Modes, TransportRoad)
-
-		if node.Kind == "" {
-			node.Kind = "warehouse"
+			if node.Kind == "" {
+				node.Kind = "port"
+				if t["amenity"] == "ferry_terminal" {
+					node.Kind = "ferry_terminal"
+				}
+			}
 		}
 	}
 
-	if len(node.Modes) == 0 {
+	if referenceMatched {
+		tier = 0
+	}
+
+	if len(node.Modes) == 0 || tier > p.maxTier() {
 		return LogisticsNode{}, false
 	}
 
@@ -171,4 +234,17 @@ func (p FreightPolicy) Classify(f Feature, references []Reference) (LogisticsNod
 	node.Cargo = t["cargo"]
 
 	return node, true
+}
+
+func portMode(t map[string]string) TransportMode {
+
+	if t["port:type"] == "inland_port" {
+		return TransportRiver
+	}
+
+	if t["port:type"] == "dryport" {
+		return TransportRail
+	}
+
+	return TransportSea
 }

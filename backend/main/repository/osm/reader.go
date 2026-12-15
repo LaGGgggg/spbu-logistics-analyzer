@@ -3,15 +3,14 @@ package osmdata
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"math"
 	"os"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
-	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/graph_build_service"
 	"github.com/paulmach/osm"
 	"github.com/paulmach/osm/osmpbf"
 	"github.com/paulmach/osm/osmxml"
@@ -38,20 +37,21 @@ func scan(ctx context.Context, path string, kinds objectKinds, keep func(osm.Obj
 	var scanner osm.Scanner
 
 	if strings.HasSuffix(path, ".pbf") {
-		pbf := osmpbf.New(ctx, f, 2)
+		pbf := osmpbf.New(ctx, f, min(6, runtime.GOMAXPROCS(0)))
 		pbf.SkipNodes = kinds&nodeObjects == 0
 		pbf.SkipWays = kinds&wayObjects == 0
 		pbf.SkipRelations = kinds&relationObjects == 0
 
 		// PBF filters run on decoder goroutines. Their captured state must be
 		// immutable during this pass; rejected objects reuse decoder memory.
-		if keep != nil {
-			pbf.FilterNode = func(node *osm.Node) bool { return keep(node) }
-			pbf.FilterWay = func(way *osm.Way) bool { return keep(way) }
-			pbf.FilterRelation = func(relation *osm.Relation) bool { return keep(relation) }
+		if filter := keep; filter != nil {
+			pbf.FilterNode = func(node *osm.Node) bool { return filter(node) }
+			pbf.FilterWay = func(way *osm.Way) bool { return filter(way) }
+			pbf.FilterRelation = func(relation *osm.Relation) bool { return filter(relation) }
 		}
 
 		scanner = pbf
+		keep = nil // Already applied by the parallel PBF decoder.
 	} else {
 		scanner = osmxml.New(ctx, f)
 	}
@@ -78,6 +78,10 @@ func scan(ctx context.Context, path string, kinds objectKinds, keep func(osm.Obj
 			if kinds&relationObjects == 0 {
 				continue
 			}
+		default:
+			// Overpass also emits metadata such as <note>. Typed filters
+			// below accept only the requested OSM primitives.
+			continue
 		}
 
 		if keep != nil && !keep(object) {
@@ -104,12 +108,15 @@ func tagsMap(tags osm.Tags) map[string]string {
 }
 
 func candidate(t map[string]string) bool {
-
-	if t["building"] == "warehouse" {
+	if t["amenity"] == "ferry_terminal" || t["landuse"] == "port" {
 		return true
 	}
 
-	for _, key := range []string{"railway", "aeroway", "industrial", "port", "cargo", "harbour", "man_made"} {
+	if t["railway"] != "" && t["railway"] != "rail" {
+		return true
+	}
+
+	for _, key := range []string{"industrial", "port", "cargo", "harbour"} {
 		if t[key] != "" {
 			return true
 		}
@@ -118,54 +125,45 @@ func candidate(t map[string]string) bool {
 	return false
 }
 
-func trackMode(t map[string]string) (logistics.TransportMode, bool) {
+var inlandWaterwayClasses = []string{"I", "II", "III", "IV", "VA", "VB", "VIA", "VIB", "VIC", "VII"}
+var permittedShipAccess = []string{"yes", "designated", "permissive"}
+
+func trackMode(t map[string]string, inland bool) (logistics.TransportMode, bool) {
 
 	if t["access"] == "no" || t["access"] == "private" || t["hgv"] == "no" || t["disused"] == "yes" || t["abandoned"] == "yes" {
 		return "", false
 	}
 
-	if t["railway"] == "rail" && t["railway:traffic_mode"] != "passenger" {
+	if t["railway"] == "rail" {
 		return logistics.TransportRail, true
 	}
 
-	if slices.Contains([]string{"motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "service", "living_street"}, t["highway"]) {
-		if t["motor_vehicle"] == "no" || t["motorcar"] == "no" {
-			return "", false
-		}
-
-		return logistics.TransportRoad, true
+	if t["area"] == "yes" || t["ship"] == "no" || t["ship"] == "private" {
+		return "", false
 	}
 
-	if t["waterway"] == "river" || t["waterway"] == "canal" {
-		if t["boat"] == "yes" || t["ship"] == "yes" || t["motorboat"] == "yes" {
+	waterway := t["waterway"]
+	fairway := waterway == "fairway" || t["seamark:type"] == "recommended_track"
+	inlandClass := slices.Contains(inlandWaterwayClasses, strings.ToUpper(t["CEMT"]))
+	if fairway && inlandClass {
+		return logistics.TransportRiver, true
+	}
+	if waterway == "river" || waterway == "canal" {
+		if inland || inlandClass || fairway || slices.Contains(permittedShipAccess, t["ship"]) ||
+			t["boat"] == "yes" || t["motorboat"] == "yes" {
 			return logistics.TransportRiver, true
 		}
+		return "", false
 	}
-
+	if fairway {
+		return logistics.TransportSea, true
+	}
 	return "", false
 }
 
-func readOSM(ctx context.Context, path string, limit, indexLimit int, bounds logistics.Bounds, snapKM float64, references []logistics.Reference) (logistics.Dataset, error) {
+func readOSM(ctx context.Context, path string, limit int, inland bool) (logistics.Dataset, error) {
 
 	result := logistics.Dataset{}
-	selectionBounds := bufferedBounds(bounds, snapKM)
-	localNodes, err := selectAreaNodes(ctx, path, selectionBounds, indexLimit)
-
-	if err != nil {
-		return result, err
-	}
-
-	slog.Info("OSM area indexed", "nodes", len(localNodes))
-	referenced := map[logistics.ExternalID]bool{}
-	for _, ref := range references {
-		for _, id := range ref.ExternalIDs {
-			referenced[id] = true
-		}
-	}
-	relevant := func(tags map[string]string, namespace logistics.ExternalNamespace, id int64) bool {
-		return candidate(tags) || referenced[logistics.ExternalID{Namespace: namespace, Value: strconv.FormatInt(id, 10)}]
-	}
-
 	ways := map[osm.WayID]*osm.Way{}
 	relations := []*osm.Relation{}
 	wantedWays := map[osm.WayID]bool{}
@@ -176,63 +174,50 @@ func readOSM(ctx context.Context, path string, limit, indexLimit int, bounds log
 		count++
 
 		if count > limit {
-			return fmt.Errorf("%w: OSM selection exceeds maximum_objects=%d", graph_build_service.ErrDatasetLimit, limit)
+			return fmt.Errorf("OSM selection exceeds maximum_objects=%d", limit)
 		}
 
 		return nil
 	}
-	err = scan(ctx, path, wayObjects, func(obj osm.Object) bool {
-		way, ok := obj.(*osm.Way)
-
-		return ok && touchesArea(way, localNodes)
+	err := scan(ctx, path, wayObjects|relationObjects, func(obj osm.Object) bool {
+		switch o := obj.(type) {
+		case *osm.Way:
+			for _, tag := range o.Tags {
+				switch tag.Key {
+				case "railway", "industrial", "port", "cargo", "harbour", "amenity", "landuse", "waterway", "seamark:type":
+					return true
+				}
+			}
+		case *osm.Relation:
+			return o.Tags.Find("type") == "multipolygon" || o.Tags.Find("type") == "site"
+		}
+		return false
 	}, func(obj osm.Object) error {
-		if o, ok := obj.(*osm.Way); ok {
-			if touchesArea(o, localNodes) {
+		switch o := obj.(type) {
+		case *osm.Way:
+			t := tagsMap(o.Tags)
+			_, network := trackMode(t, inland)
+
+			if network || candidate(t) {
 				if err := check(); err != nil {
 					return err
 				}
 
 				ways[o.ID] = o
 			}
-		}
+		case *osm.Relation:
+			if candidate(tagsMap(o.Tags)) && (o.Tags.Find("type") == "multipolygon" || o.Tags.Find("type") == "site") {
+				if err := check(); err != nil {
+					return err
+				}
 
-		return nil
-	})
+				relations = append(relations, o)
 
-	if err != nil {
-		return result, err
-	}
-
-	// Select relations after ways so selection also works for unordered XML.
-	err = scan(ctx, path, relationObjects, nil, func(obj osm.Object) error {
-		o, ok := obj.(*osm.Relation)
-
-		if !ok || !relevant(tagsMap(o.Tags), logistics.ExternalOSMRelation, int64(o.ID)) || (o.Tags.Find("type") != "multipolygon" && o.Tags.Find("type") != "site") {
-			return nil
-		}
-
-		selected := false
-
-		for _, member := range o.Members {
-			if member.Type == osm.TypeWay && member.Role != "inner" && ways[osm.WayID(member.Ref)] != nil {
-				selected = true
-				break
-			}
-		}
-
-		if !selected {
-			return nil
-		}
-
-		if err := check(); err != nil {
-			return err
-		}
-
-		relations = append(relations, o)
-
-		for _, member := range o.Members {
-			if member.Type == osm.TypeWay && member.Role != "inner" {
-				wantedWays[osm.WayID(member.Ref)] = true
+				for _, member := range o.Members {
+					if member.Type == osm.TypeWay && member.Role != "inner" {
+						wantedWays[osm.WayID(member.Ref)] = true
+					}
+				}
 			}
 		}
 
@@ -243,31 +228,8 @@ func readOSM(ctx context.Context, path string, limit, indexLimit int, bounds log
 		return result, err
 	}
 
-	for id, way := range ways {
-		t := tagsMap(way.Tags)
-		_, network := trackMode(t)
-
-		if !network && !relevant(t, logistics.ExternalOSMWay, int64(id)) && !wantedWays[id] {
-			delete(ways, id)
-		}
-	}
-
-	slog.Info("OSM ways selected", "ways", len(ways), "relations", len(relations))
-
-	missingWays := map[osm.WayID]bool{}
-
-	for id := range wantedWays {
-		if ways[id] == nil {
-			missingWays[id] = true
-		}
-	}
-
-	if len(missingWays) > 0 {
-		if err := scan(ctx, path, wayObjects, func(obj osm.Object) bool {
-			way, ok := obj.(*osm.Way)
-
-			return ok && missingWays[way.ID]
-		}, func(obj osm.Object) error {
+	if len(wantedWays) > 0 {
+		if err := scan(ctx, path, wayObjects, func(obj osm.Object) bool { return wantedWays[obj.(*osm.Way).ID] }, func(obj osm.Object) error {
 			if way, ok := obj.(*osm.Way); ok && wantedWays[way.ID] && ways[way.ID] == nil {
 				if err := check(); err != nil {
 					return err
@@ -285,20 +247,25 @@ func readOSM(ctx context.Context, path string, limit, indexLimit int, bounds log
 	for _, way := range ways {
 		for _, nd := range way.Nodes {
 			wantedNodes[nd.ID] = true
-
-			if len(wantedNodes) > limit {
-				return result, fmt.Errorf("%w: OSM node selection exceeds maximum_objects=%d", graph_build_service.ErrDatasetLimit, limit)
-			}
 		}
 	}
 
-	// Release the spatial index before loading complete way geometries.
-	localNodes = nil
+	if len(wantedNodes) > limit {
+		return result, fmt.Errorf("OSM node selection exceeds maximum_objects=%d", limit)
+	}
 
 	err = scan(ctx, path, nodeObjects, func(obj osm.Object) bool {
-		node, ok := obj.(*osm.Node)
-
-		return ok && (wantedNodes[node.ID] || inside(selectionBounds, logistics.Coordinates{Longitude: node.Lon, Latitude: node.Lat}))
+		n := obj.(*osm.Node)
+		if wantedNodes[n.ID] {
+			return true
+		}
+		for _, tag := range n.Tags {
+			switch tag.Key {
+			case "railway", "industrial", "port", "cargo", "harbour", "amenity", "landuse":
+				return true
+			}
+		}
+		return false
 	}, func(obj osm.Object) error {
 		node, ok := obj.(*osm.Node)
 
@@ -318,7 +285,7 @@ func readOSM(ctx context.Context, path string, limit, indexLimit int, bounds log
 
 		t := tagsMap(node.Tags)
 
-		if inside(selectionBounds, coordinate) && relevant(t, logistics.ExternalOSMNode, int64(node.ID)) {
+		if candidate(t) {
 			if err := check(); err != nil {
 				return err
 			}
@@ -367,22 +334,31 @@ func readOSM(ctx context.Context, path string, limit, indexLimit int, bounds log
 			continue
 		}
 
-		if mode, ok := trackMode(t); ok {
+		if mode, ok := trackMode(t, inland); ok {
 			oneway := t["oneway"]
 
 			if mode == logistics.TransportRail && t["oneway:railway"] != "" {
 				oneway = t["oneway:railway"]
 			}
 
+			if (mode == logistics.TransportRiver || mode == logistics.TransportSea) && t["oneway:ship"] != "" {
+				oneway = t["oneway:ship"]
+			}
+
 			if oneway == "-1" {
 				slices.Reverse(geometry)
 			}
 
-			directed := oneway == "yes" || oneway == "1" || oneway == "true" || oneway == "-1" || (mode == logistics.TransportRoad && t["junction"] == "roundabout" && oneway != "no")
-			result.Tracks = append(result.Tracks, logistics.Track{ID: fmt.Sprintf("osm_way:%d", id), Mode: mode, Points: geometry, OneWay: directed})
+			directed := oneway == "yes" || oneway == "1" || oneway == "true" || oneway == "-1"
+			track := logistics.Track{ID: fmt.Sprintf("osm_way:%d", id), Mode: mode, Points: geometry, OneWay: directed}
+			if mode == logistics.TransportRail && t["railway:traffic_mode"] == "passenger" {
+				result.PassengerTracks = append(result.PassengerTracks, track)
+			} else {
+				result.Tracks = append(result.Tracks, track)
+			}
 		}
 
-		if relevant(t, logistics.ExternalOSMWay, int64(id)) {
+		if candidate(t) {
 			result.Features = append(result.Features, logistics.Feature{ExternalID: logistics.ExternalID{Namespace: logistics.ExternalOSMWay, Value: strconv.FormatInt(int64(id), 10)}, Coordinates: center(geometry), Tags: t, AreaM2: area(geometry)})
 		}
 	}
@@ -422,8 +398,6 @@ func readOSM(ctx context.Context, path string, limit, indexLimit int, bounds log
 
 		result.Features = append(result.Features, logistics.Feature{ExternalID: logistics.ExternalID{Namespace: logistics.ExternalOSMRelation, Value: strconv.FormatInt(int64(rel.ID), 10)}, Coordinates: center(geometry), Tags: tagsMap(rel.Tags)})
 	}
-
-	result.Warnings = append(result.Warnings, "OSM network limited to ways with a node in the selected bounds and snap buffer; routes leaving this network may be unavailable")
 
 	return result, nil
 }

@@ -4,16 +4,22 @@ info:
   version: 1.0.0
   description: |
     Асинхронное построение грузового мультимодального графа по данным OSM.
-    Передайте границы произвольной прямоугольной области ID пресета или список ID регионов.
+    Передайте границы произвольной прямоугольной области, ID пресета или список ID регионов.
     Ответ 202 содержит ID новой либо уже выполняемой задачи; опрашивайте GET /api/jobs/{id}.
     После completed получите граф через GET /api/graphs/{id}.
     Ответ 200 на запуск означает, что готовый граф найден в кэше.
 
     Времена передаются в RFC3339, координаты — WGS84 в градусах, длины — в километрах.
-    ID являются непрозрачными строками. Процента готовности, отмены задачи и принудительной
-    пересборки в текущем API нет. Закрытие браузера не отменяет построение.
+    ID являются непрозрачными строками. Процента готовности и принудительной
+    пересборки в текущем API нет. Задачу можно отменить отдельным запросом;
+    закрытие браузера само по себе её не отменяет.
     При остановке backend processing-задача может вернуться в pending.
-    Авторизация в текущей реализации отсутствует.
+
+    Запуск построения и отмена задачи требуют авторизации через cookie-сессию:
+    зарегистрируйтесь или войдите через /api/auth/register или /api/auth/login —
+    ответ устанавливает HttpOnly cookie magistral_session сроком на 7 дней.
+    Чтение регионов, задач, графов и экспорт остаются публичными.
+    Неавторизованный запрос к защищённой операции возвращает 401.
 servers:
   - url: http://localhost:8080
     description: Локальный Go backend
@@ -23,6 +29,8 @@ security: []
 tags:
   - name: Service
     description: Проверка процесса и машиночитаемый контракт
+  - name: Auth
+    description: Регистрация, вход и сессия
   - name: Regions
     description: Сохранённые пресеты областей
   - name: Graphs
@@ -60,6 +68,126 @@ paths:
             application/yaml:
               schema:
                 type: string
+  /api/auth/register:
+    post:
+      operationId: register
+      tags: [Auth]
+      summary: Зарегистрироваться и открыть сессию
+      description: |
+        Создаёт аккаунт и сразу устанавливает cookie сессии. Email
+        нормализуется (нижний регистр, обрезка пробелов), пароль хранится в
+        виде bcrypt-хэша и никогда не возвращается. Тело — не более 4096 байт,
+        неизвестные поля отклоняются.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          description: Аккаунт создан, сессия открыта
+          headers:
+            Set-Cookie:
+              schema: {type: string}
+              description: HttpOnly cookie magistral_session со сроком 7 дней
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '400':
+          description: Некорректный email или пароль короче 8 символов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: 'Некорректный email или пароль (минимум 8 символов).'}
+        '409':
+          description: Email уже зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: 'Этот email уже зарегистрирован.'}
+  /api/auth/login:
+    post:
+      operationId: login
+      tags: [Auth]
+      summary: Войти и открыть сессию
+      description: |
+        Проверает пароль по bcrypt-хэшу и устанавливает cookie сессии.
+        Неизвестный email и неверный пароль отвечают одинаково, чтобы не
+        раскрывать существование аккаунтов. Неудачные попытки пишутся в аудит.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Сессия открыта
+          headers:
+            Set-Cookie:
+              schema: {type: string}
+              description: HttpOnly cookie magistral_session со сроком 7 дней
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '400':
+          description: Тело запроса некорректно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: 'Укажите email и пароль.'}
+        '401':
+          description: Неверный email или пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: 'Неверный email или пароль.'}
+  /api/auth/me:
+    get:
+      operationId: currentUser
+      tags: [Auth]
+      summary: Текущий пользователь
+      description: Возвращает пользователя по cookie сессии; 401, если сессии нет или она истекла.
+      responses:
+        '200':
+          description: Пользователь авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          description: Требуется авторизация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: 'Требуется авторизация.'}
+  /api/auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: Закрыть сессию
+      description: |
+        Удаляет сессию на сервере и очищает cookie. Идемпотентен — без сессии
+        тоже отвечает 200.
+      responses:
+        '200':
+          description: Сессия закрыта
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string}
+              example: {status: ok}
   /api/regions:
     get:
       operationId: listRegions
@@ -94,19 +222,22 @@ paths:
         Неизвестные поля, пропущенные координаты и несколько JSON-объектов отклоняются.
         Максимальный размер тела — 4096 байт; превышение возвращает 400, не 413.
 
-        Для region_ids нужны хотя бы два разных ID из GET /api/regions. Транспортная
-        сеть строится в общем охватывающем прямоугольнике, включая промежуточную
-        территорию. Снимки выбранных пресетов сохраняются в region.regions и
-        в regions готового графа. Для region_ids и bounds источник подбирается по
-        покрытию локальных выгрузок, иначе используется
-        настроенный Overpass. Если источника нет, возвращается 422 до создания задачи.
+        Для region_ids нужны хотя бы два разных ID из GET /api/regions или
+        каталога контуров карты (например, map-2 и map-47). Сервер выбирает
+        общую региональную или обзорную выгрузку, включая транзитные территории.
+        Снимки выбранных регионов сохраняются в region.regions и в regions
+        готового графа. В пользовательской конфигурации без общей выгрузки
+        источники подбираются для каждого региона отдельно. В этом случае
+        межрегиональный транзит может быть неполным. Для bounds и отдельных
+        регионов без локального покрытия используется настроенный Overpass.
+        Если источника нет, возвращается 422 до создания задачи.
         Принятие задачи не гарантирует успешную загрузку внешних данных.
 
-        Одинаковые bounds и версия настроек источника переиспользуют задачу либо граф;
-        для выбора нескольких регионов учитывается набор пресетов и версия источника.
-        Порядок ID не меняет набор. Для одного пресета дедупликация выполняется по region_id.
-        Повтор после failed может
-        создать новую задачу. Idempotency-Key не поддерживается.
+        Для bounds и region_ids переиспользование задачи учитывает границы, версию источника
+        и степень оптимизации. Для region_ids также учитывается набор пресетов.
+        Порядок ID не меняет набор. Готовый граф переиспользуется для текущей версии
+        построителя. Для одного пресета запрос определяется по region_id.
+        Повтор после failed может создать новую задачу.
         При запросе с bounds или region_ids ответы 200/202 содержат region со снимком границ.
         При запросе пресета region в ответе обычно отсутствует.
       requestBody:
@@ -153,6 +284,8 @@ paths:
                 id: '$response.body#/job_id'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           description: Один из запрошенных пресетов не найден
           content:
@@ -177,42 +310,29 @@ paths:
       summary: Получить состояние задачи
       description: |
         pending — в очереди, processing — выполняется, completed — граф сохранён,
-        failed — построение не удалось. При failed сам запрос статуса возвращает 200.
+        failed — построение не удалось, cancelled — отменена клиентом. При failed
+        или cancelled сам запрос статуса возвращает 200.
         При completed graph_id обязательно присутствует. error — публичное сообщение,
-        детали сбоя остаются в серверных логах. Превышение лимитов OSM,
-        времени построения или размера результата возвращает поясняющее сообщение. Истечение клиентского HTTP-таймаута
+        детали сбоя остаются в серверных логах. Истечение клиентского HTTP-таймаута
         не означает, что серверная задача завершилась ошибкой.
-        Без wait запрос возвращает статус сразу. Для long polling передайте wait=25
-        и after, равный updated_at последнего ответа. При изменении updated_at или
-        конечном статусе ответ возвращается сразу; при истечении wait возвращается
-        актуальный снимок с HTTP 200, в том числе с прежним updated_at.
-        После такого ответа клиент повторяет ожидание с новым updated_at.
-        Отключение клиента прекращает только ожидание, построение продолжается.
       parameters:
         - $ref: '#/components/parameters/ResourceId'
-        - name: wait
-          in: query
-          description: Максимальное ожидание изменения в секундах; при wait > 0 обязателен after
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 25
-            default: 0
         - name: after
           in: query
-          description: updated_at последнего полученного состояния; URL-кодируйте значение, включая знак + часового пояса
+          description: Время обновления из предыдущего ответа
           schema:
             type: string
             format: date-time
-          example: '2026-10-21T00:00:00Z'
+        - name: wait
+          in: query
+          description: Сколько секунд ждать обновления при заданном after
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 5
       responses:
         '200':
-          description: Текущее состояние задачи после изменения или окончания ожидания
-          headers:
-            Cache-Control:
-              schema:
-                type: string
-              example: no-store
+          description: Текущее состояние задачи
           content:
             application/json:
               schema:
@@ -253,6 +373,47 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/jobs/{id}/cancel:
+    post:
+      operationId: cancelJob
+      tags: [Jobs]
+      summary: Отменить ожидающую или выполняющуюся задачу
+      description: |
+        Переводит pending или processing задачу в cancelled. Для выполняющейся
+        задачи backend отменяет context построителя и не сохраняет частичный
+        либо поздно полученный граф. Повторная отмена cancelled задачи безопасна
+        и возвращает её актуальное состояние. Завершённые (completed, failed)
+        задачи изменить нельзя.
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Задача отменена или уже была отменена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+              example:
+                id: job-example
+                region_id: spb-leningrad
+                status: cancelled
+                created_at: '2026-11-02T12:00:00Z'
+                updated_at: '2026-11-02T12:01:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Задача уже завершена и не может быть отменена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: {error: 'Задача уже завершена и не может быть отменена.'}
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/graphs/{id}:
     get:
       operationId: getGraph
@@ -272,7 +433,7 @@ paths:
           allowEmptyValue: true
           schema:
             type: string
-            enum: [road, rail, sea, river, air, '']
+            enum: [rail, sea, river, '']
       responses:
         '200':
           description: Полный граф либо один транспортный слой
@@ -301,6 +462,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Coverage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/graphs/{id}/metrics:
+    get:
+      operationId: getGraphMetrics
+      tags: [Graphs]
+      summary: Получить вычисленные сетевые метрики графа
+      description: Возвращает PageRank, Betweenness Centrality, Closeness Centrality и Power Load (степень узлов в порядке возрастания) с возможностью фильтрации по видам транспорта.
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: mode
+          in: query
+          required: false
+          description: Фильтр по видам транспорта (rail, sea, river) для расчета метрик. Можно передать один вид, список через запятую (например, mode=rail,river) или повторяющийся параметр (mode=rail&mode=river). При отсутствии или пустом значении учитываются все доступные виды транспорта.
+          allowEmptyValue: true
+          schema:
+            type: string
+            enum: [rail, sea, river, '']
+      responses:
+        '200':
+          description: Метрики графа
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphMetrics'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -398,6 +588,13 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
           example: {error: 'Регион, задача или граф не найдены.'}
+    Unauthorized:
+      description: Нет сессии или она истекла; войдите через /api/auth/login
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: {error: 'Требуется авторизация.'}
     InternalError:
       description: Внутренняя ошибка операции с хранилищем
       content:
@@ -406,6 +603,20 @@ components:
             $ref: '#/components/schemas/Error'
           example: {error: Ошибка хранилища. Повторите запрос позже.}
   schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 8, maxLength: 72}
+    AuthUser:
+      type: object
+      required: [id, email, name]
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+        name: {type: string}
     NonEmptyText:
       type: string
       minLength: 1
@@ -417,7 +628,7 @@ components:
         - maxLength: 128
     TransportMode:
       type: string
-      enum: [road, rail, sea, river, air]
+      enum: [rail, sea, river]
     Coordinates:
       type: object
       required: [longitude, latitude]
@@ -454,6 +665,8 @@ components:
         source_version:
           type: string
           description: Версия настроек источника и грузовой политики, не гарантия свежести OSM.
+        geometry:
+          $ref: '#/components/schemas/RegionGeometry'
         regions:
           $ref: '#/components/schemas/RegionSelection'
     RegionSelection:
@@ -470,6 +683,30 @@ components:
             $ref: '#/components/schemas/NonEmptyText'
           bounds:
             $ref: '#/components/schemas/Bounds'
+          geometry:
+            $ref: '#/components/schemas/RegionGeometry'
+    RegionGeometry:
+      type: object
+      required: [type, coordinates]
+      description: Административный контур пресета для показа на карте и определения принадлежности узлов.
+      properties:
+        type: {const: MultiPolygon}
+        coordinates:
+          type: array
+          minItems: 1
+          items:
+            type: array
+            minItems: 1
+            items:
+              type: array
+              minItems: 4
+              items:
+                type: array
+                minItems: 2
+                maxItems: 2
+                prefixItems:
+                  - {type: number, minimum: -180, maximum: 180}
+                  - {type: number, minimum: -90, maximum: 90}
     BuildRequest:
       oneOf:
         - $ref: '#/components/schemas/BuildByRegion'
@@ -502,6 +739,11 @@ components:
           type: 'null'
         bounds:
           type: 'null'
+        optimization:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 100
+          description: Степень оптимизации отбора узлов, участвует в идентичности построения.
     BuildByBounds:
       type: object
       additionalProperties: false
@@ -514,6 +756,17 @@ components:
         region_id:
           type: 'null'
           description: Необязательное null эквивалентно отсутствию поля.
+        optimization:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 100
+          description: |
+            Уровни 76–100 оставляют только подтверждённые грузовые объекты.
+            Уровни 51–75 добавляют именованные станции, остановочные пункты,
+            порты и пристани. Уровни 1–50 включают также парки и объекты
+            без названия. При 0 учитываются даже технические и закрытые объекты.
+            Если поле отсутствует, сервер использует настройку каталога (75
+            в комплектной конфигурации). Разные уровни обрабатываются отдельно.
     ReadyBuild:
       type: object
       required: [graph_id]
@@ -544,7 +797,7 @@ components:
           $ref: '#/components/schemas/NonEmptyText'
         status:
           type: string
-          enum: [pending, processing, completed, failed]
+          enum: [pending, processing, completed, failed, cancelled]
         graph_id:
           $ref: '#/components/schemas/NonEmptyText'
         error:
@@ -581,6 +834,11 @@ components:
           $ref: '#/components/schemas/NonEmptyText'
         region_id:
           $ref: '#/components/schemas/NonEmptyText'
+        region_ids:
+          type: [array, 'null']
+          description: ID выбранных пресетов, к которым относится узел межрегионального графа.
+          items:
+            $ref: '#/components/schemas/NonEmptyText'
         coordinates:
           $ref: '#/components/schemas/Coordinates'
         modes:
@@ -596,6 +854,17 @@ components:
             $ref: '#/components/schemas/ExternalID'
         kind: {type: string}
         cargo: {type: string}
+        weight:
+          type: integer
+          minimum: 1
+          description: |
+            Сколько исходных объектов объединено в этот узел конденсацией графа.
+            Отсутствует у обычных узлов (эквивалентно 1); чем больше вес,
+            тем крупнее маркер на карте.
+        page_rank: {type: number}
+        betweenness: {type: number}
+        closeness: {type: number}
+        power_load: {type: integer}
         sources:
           type: array
           items: {type: string}
@@ -645,6 +914,43 @@ components:
             $ref: '#/components/schemas/LogisticsEdge'
         coverage:
           $ref: '#/components/schemas/Coverage'
+        metrics:
+          $ref: '#/components/schemas/GraphMetrics'
+    GraphMetrics:
+      type: object
+      required: [page_rank, betweenness, closeness, power_load]
+      properties:
+        page_rank:
+          type: object
+          additionalProperties:
+            type: number
+          description: Значения PageRank для каждого узла.
+        betweenness:
+          type: object
+          additionalProperties:
+            type: number
+          description: Нормализованная посредническая центральность (Betweenness Centrality).
+        closeness:
+          type: object
+          additionalProperties:
+            type: number
+          description: Центральность по близости (Closeness Centrality).
+        power_load:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodePowerLoad'
+          description: Список узлов с числом связей в порядке возрастания.
+    NodePowerLoad:
+      type: object
+      required: [node_id, name, degree]
+      properties:
+        node_id:
+          type: string
+        name:
+          type: string
+        degree:
+          type: integer
+          minimum: 0
     NullableStringArray:
       type: [array, 'null']
       items: {type: string}

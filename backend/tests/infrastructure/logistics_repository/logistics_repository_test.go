@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
+	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/migrations"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/logistics_repository"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/osm"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/graph_build_service"
@@ -70,6 +71,17 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 	region := logistics.Region{ID: "test", Name: "Test", Bounds: logistics.Bounds{West: 29, South: 59, East: 31, North: 61}}
 	second := region
 	second.ID = "second"
+	// Seed the previous schema and a saved result before migrating.
+	if _, err := pool.Exec(ctx, migrations.InitialSchema); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "INSERT INTO regions(id,payload) VALUES($1,$2)", region.ID, region); err != nil {
+		t.Fatal(err)
+	}
+	previous := logistics.LogisticsGraph{ID: "previous-version", RegionID: region.ID}
+	if _, err := pool.Exec(ctx, "INSERT INTO graphs(id,region_id,payload) VALUES($1,$2,$3)", previous.ID, region.ID, previous); err != nil {
+		t.Fatal(err)
+	}
 	release, err := repo.Initialize(ctx, []logistics.Region{region, second})
 
 	if err != nil {
@@ -190,6 +202,9 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 	if err != nil || cached.GraphID != job.GraphID || cached.JobID != "" {
 		t.Fatalf("cache=%+v error=%v", cached, err)
 	}
+	if saved, err := service.GetGraph(ctx, previous.ID); err != nil || saved.ID != previous.ID || job.GraphID == previous.ID {
+		t.Fatalf("rebuilding should preserve the previous graph: %+v, %v", saved, err)
+	}
 
 	// Arbitrary areas are immutable, deduplicated and excluded from presets.
 	source := pipeline.Source.(osmdata.Source)
@@ -203,7 +218,7 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 
 	for range 8 {
 		wg.Go(func() {
-			result, err := areaService.RequestAreaBuild(ctx, areaBounds)
+			result, err := areaService.RequestAreaBuild(ctx, areaBounds, nil)
 
 			if err != nil {
 				areaFailures <- err
@@ -236,7 +251,7 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 	}
 
 	areaBounds.East = 30.2
-	otherArea, err := areaService.RequestAreaBuild(ctx, areaBounds)
+	otherArea, err := areaService.RequestAreaBuild(ctx, areaBounds, nil)
 
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +307,7 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cachedArea, err := areaService.RequestAreaBuild(ctx, areaBounds)
+	cachedArea, err := areaService.RequestAreaBuild(ctx, areaBounds, nil)
 
 	if err != nil || cachedArea.GraphID == "" {
 		t.Fatalf("area cache: %+v %v", cachedArea, err)
@@ -346,5 +361,45 @@ func TestLogisticsRepositoryBuildLifecycle(t *testing.T) {
 
 	if err != nil || retry.JobID == claimed.ID {
 		t.Fatalf("failure retry=%+v %v", retry, err)
+	}
+
+	cancelled, err := service.CancelJob(ctx, retry.JobID)
+
+	if err != nil || cancelled.Status != logistics_service.Cancelled {
+		t.Fatalf("cancel pending=%+v %v", cancelled, err)
+	}
+
+	cancelledAgain, err := service.CancelJob(ctx, retry.JobID)
+
+	if err != nil || cancelledAgain.Status != logistics_service.Cancelled {
+		t.Fatalf("repeat cancellation=%+v %v", cancelledAgain, err)
+	}
+
+	afterPendingCancel, err := repo.RequestBuild(ctx, "second")
+
+	if err != nil || afterPendingCancel.JobID == "" || afterPendingCancel.JobID == retry.JobID {
+		t.Fatalf("retry after pending cancellation=%+v %v", afterPendingCancel, err)
+	}
+
+	claimed, _, err = repo.Claim(ctx)
+
+	if err != nil || claimed.ID != afterPendingCancel.JobID {
+		t.Fatalf("claim cancellable job=%+v %v", claimed, err)
+	}
+
+	cancelled, err = service.CancelJob(ctx, claimed.ID)
+
+	if err != nil || cancelled.Status != logistics_service.Cancelled {
+		t.Fatalf("cancel processing=%+v %v", cancelled, err)
+	}
+
+	cancelledGraph := logistics.LogisticsGraph{ID: "cancelled-graph", RegionID: "second"}
+
+	if err := repo.Complete(ctx, claimed, cancelledGraph); !errors.Is(err, logistics_service.ErrJobCancelled) {
+		t.Fatalf("complete cancelled job: %v", err)
+	}
+
+	if _, err := repo.GetGraph(ctx, cancelledGraph.ID); !errors.Is(err, logistics_service.ErrNotFound) {
+		t.Fatalf("cancelled job stored graph: %v", err)
 	}
 }

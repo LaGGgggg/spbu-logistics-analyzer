@@ -21,7 +21,7 @@ func jobStatus(service logistics_service.Queries) gin.HandlerFunc {
 			wait, err = strconv.Atoi(raw)
 
 			if err != nil || wait < 0 || wait > int(logistics_service.MaxJobWait/time.Second) {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "wait должен быть целым числом от 0 до 25 секунд."})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "wait должен быть целым числом от 0 до 5 секунд."})
 
 				return
 			}

@@ -12,14 +12,29 @@ import (
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/interfaces/export"
+	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/graph_build_service"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/logistics_service"
 	"github.com/gin-gonic/gin"
 )
 
-func NewRouter(service logistics_service.Queries) *gin.Engine {
+func NewRouter(service logistics_service.Queries, auth AuthQueries, options AuthOptions) *gin.Engine {
 
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
+
+	registerAuthRoutes(router, auth, options)
+
+	requireAuth := func(c *gin.Context) {
+		if _, err := auth.Current(c.Request.Context(), sessionID(c)); err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Требуется авторизация."})
+			c.Abort()
+
+			return
+		}
+
+		c.Next()
+	}
+
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "healthy", "service": "Logistics Network API"})
 	})
@@ -34,14 +49,15 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 
 		c.JSON(http.StatusOK, regions)
 	})
-	router.POST("/api/graphs", func(c *gin.Context) {
+	router.POST("/api/graphs", requireAuth, func(c *gin.Context) {
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
 		decoder := json.NewDecoder(c.Request.Body)
 		decoder.DisallowUnknownFields()
 		var request struct {
-			RegionID  *string  `json:"region_id"`
-			RegionIDs []string `json:"region_ids"`
-			Bounds    *struct {
+			RegionID     *string  `json:"region_id"`
+			RegionIDs    []string `json:"region_ids"`
+			Optimization *int     `json:"optimization"`
+			Bounds       *struct {
 				West  *float64 `json:"west"`
 				South *float64 `json:"south"`
 				East  *float64 `json:"east"`
@@ -67,6 +83,12 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 			return
 		}
 
+		if request.Optimization != nil && (*request.Optimization < 0 || *request.Optimization > logistics.MaximumOptimization) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Оптимизация должна быть от 0 до 100."})
+
+			return
+		}
+
 		var result logistics_service.BuildResult
 		var err error
 
@@ -87,9 +109,9 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 				return
 			}
 
-			result, err = service.RequestAreaBuild(c.Request.Context(), bounds)
+			result, err = service.RequestAreaBuild(c.Request.Context(), bounds, request.Optimization)
 		} else if request.RegionIDs != nil {
-			result, err = service.RequestRegionsBuild(c.Request.Context(), request.RegionIDs)
+			result, err = service.RequestRegionsBuild(c.Request.Context(), request.RegionIDs, request.Optimization)
 		} else {
 			id := *request.RegionID
 
@@ -115,6 +137,17 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 		}
 	})
 	router.GET("/api/jobs/:id", jobStatus(service))
+	router.POST("/api/jobs/:id/cancel", requireAuth, func(c *gin.Context) {
+		job, err := service.CancelJob(c.Request.Context(), c.Param("id"))
+
+		if err != nil {
+			respondError(c, err)
+
+			return
+		}
+
+		c.JSON(http.StatusOK, job)
+	})
 	router.GET("/api/graphs/:id", func(c *gin.Context) {
 		graph, err := service.GetGraph(c.Request.Context(), c.Param("id"))
 
@@ -150,9 +183,55 @@ func NewRouter(service logistics_service.Queries) *gin.Engine {
 
 			graph.Nodes = nodes
 			graph.Edges = edges
+			graph_build_service.CalculateMetrics(&graph)
+		} else if graph.Metrics == nil || graph.Metrics.Closeness == nil {
+			graph_build_service.CalculateMetrics(&graph)
 		}
 
 		c.JSON(http.StatusOK, graph)
+	})
+	router.GET("/api/graphs/:id/metrics", func(c *gin.Context) {
+		graph, err := service.GetGraph(c.Request.Context(), c.Param("id"))
+
+		if err != nil {
+			respondError(c, err)
+
+			return
+		}
+
+		queryModes := c.QueryArray("mode")
+		var selectedModes []logistics.TransportMode
+		for _, raw := range queryModes {
+			for _, part := range strings.Split(raw, ",") {
+				part = strings.TrimSpace(part)
+				if part == "" {
+					continue
+				}
+				m := logistics.TransportMode(part)
+				if !m.Valid() {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Неизвестный вид транспорта."})
+
+					return
+				}
+				if !slices.Contains(selectedModes, m) {
+					selectedModes = append(selectedModes, m)
+				}
+			}
+		}
+
+		if len(selectedModes) > 0 {
+			subgraph := graph_build_service.FilterGraphModes(graph, selectedModes)
+			graph_build_service.CalculateMetrics(&subgraph)
+			c.JSON(http.StatusOK, subgraph.Metrics)
+
+			return
+		}
+
+		if graph.Metrics == nil || graph.Metrics.Closeness == nil {
+			graph_build_service.CalculateMetrics(&graph)
+		}
+
+		c.JSON(http.StatusOK, graph.Metrics)
 	})
 	router.GET("/api/graphs/:id/coverage", func(c *gin.Context) {
 		graph, err := service.GetGraph(c.Request.Context(), c.Param("id"))
@@ -221,6 +300,12 @@ func respondError(c *gin.Context, err error) {
 
 	if errors.Is(err, logistics_service.ErrNotFound) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Регион, задача или граф не найдены."})
+
+		return
+	}
+
+	if errors.Is(err, logistics_service.ErrJobNotCancellable) {
+		c.JSON(http.StatusConflict, gin.H{"error": "Задача уже завершена и не может быть отменена."})
 
 		return
 	}

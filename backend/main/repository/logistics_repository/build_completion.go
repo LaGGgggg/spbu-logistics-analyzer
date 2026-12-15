@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/logistics_service"
@@ -18,6 +17,30 @@ func (p *Repository) Complete(ctx context.Context, job logistics_service.Job, gr
 
 	if err := graph.Validate(); err != nil {
 		return err
+	}
+
+	tx, err := p.pool.Begin(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		_ = tx.Rollback(context.Background())
+	}()
+
+	var status logistics_service.Status
+
+	if err := tx.QueryRow(ctx, "SELECT status FROM jobs WHERE id=$1 FOR UPDATE", job.ID).Scan(&status); err != nil {
+		return translate(err)
+	}
+
+	if status == logistics_service.Cancelled {
+		return logistics_service.ErrJobCancelled
+	}
+
+	if status != logistics_service.Processing {
+		return logistics_service.ErrJobNotCancellable
 	}
 
 	if graph.Nodes == nil {
@@ -34,29 +57,7 @@ func (p *Repository) Complete(ctx context.Context, job logistics_service.Job, gr
 		return err
 	}
 
-	if len(payload) > 256<<20 {
-		return logistics_service.ErrGraphTooLarge
-	}
-
-	geometryPoints := 0
-
-	for _, edge := range graph.Edges {
-		geometryPoints += len(edge.Geometry)
-	}
-
-	slog.Info("graph payload prepared", "graph_id", graph.ID, "nodes", len(graph.Nodes), "edges", len(graph.Edges), "geometry_points", geometryPoints, "bytes", len(payload))
-
-	tx, err := p.pool.Begin(ctx)
-
-	if err != nil {
-		return err
-	}
-
-	defer func() {
-		_ = tx.Rollback(context.Background())
-	}()
-
-	if _, err = tx.Exec(ctx, "INSERT INTO graphs(id,region_id,payload) VALUES($1,$2,$3)", graph.ID, job.RegionID, payload); err != nil {
+	if _, err = tx.Exec(ctx, "INSERT INTO graphs(id,region_id,payload,build_version) VALUES($1,$2,$3,$4)", graph.ID, job.RegionID, payload, currentGraphBuildVersion); err != nil {
 		return err
 	}
 
@@ -67,7 +68,7 @@ func (p *Repository) Complete(ctx context.Context, job logistics_service.Job, gr
 	}
 
 	if changed.RowsAffected() != 1 {
-		return fmt.Errorf("job is no longer processing")
+		return logistics_service.ErrJobNotCancellable
 	}
 
 	return tx.Commit(ctx)

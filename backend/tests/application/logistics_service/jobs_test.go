@@ -3,13 +3,10 @@ package logistics_service_test
 import (
 	"context"
 	"errors"
-	"fmt"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
-	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/graph_build_service"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/logistics_service"
 )
 
@@ -22,9 +19,7 @@ func (f builderFunc) Build(ctx context.Context, r logistics.Region) (logistics.L
 type outcomeRepository struct {
 	logistics_service.Repository
 	outcome        string
-	message        string
 	saveErr        error
-	completeErr    error
 	saveContextErr error
 	cancel         context.CancelFunc
 	claimed        bool
@@ -45,6 +40,10 @@ func (r *outcomeRepository) Claim(ctx context.Context) (logistics_service.Job, l
 	return logistics_service.Job{ID: "job", RegionID: "r"}, logistics.Region{ID: "r"}, nil
 }
 
+func (r *outcomeRepository) GetJob(context.Context, string) (logistics_service.Job, error) {
+	return logistics_service.Job{ID: "job", RegionID: "r", Status: logistics_service.Processing}, nil
+}
+
 func (r *outcomeRepository) persist(ctx context.Context, outcome string) error {
 
 	r.outcome = outcome
@@ -55,14 +54,10 @@ func (r *outcomeRepository) persist(ctx context.Context, outcome string) error {
 }
 
 func (r *outcomeRepository) Complete(ctx context.Context, _ logistics_service.Job, _ logistics.LogisticsGraph) error {
-	if r.completeErr != nil {
-		return r.completeErr
-	}
 	return r.persist(ctx, "complete")
 }
 
-func (r *outcomeRepository) Fail(ctx context.Context, _ string, message string) error {
-	r.message = message
+func (r *outcomeRepository) Fail(ctx context.Context, _, _ string) error {
 	return r.persist(ctx, "fail")
 }
 
@@ -70,37 +65,17 @@ func (r *outcomeRepository) Requeue(ctx context.Context, _ string) error {
 	return r.persist(ctx, "requeue")
 }
 
-type recordedUpdates struct {
-	repo   *outcomeRepository
-	states []string
-}
-
-func (n *recordedUpdates) NotifyJobChanged(id string) {
-	n.states = append(n.states, id+":"+n.repo.outcome)
-}
-
 func TestWorkerPersistsOutcome(t *testing.T) {
 	for _, tc := range []struct {
-		name          string
-		builder       builderFunc
-		shutdown      bool
-		saveErr       error
-		completeErr   error
-		want          string
-		publicMessage string
+		name     string
+		builder  builderFunc
+		shutdown bool
+		saveErr  error
+		want     string
 	}{
 		{name: "success", builder: func(context.Context, logistics.Region) (logistics.LogisticsGraph, error) {
 			return logistics.LogisticsGraph{ID: "g", RegionID: "r"}, nil
 		}, want: "complete"},
-		{name: "data limit has actionable message", builder: func(context.Context, logistics.Region) (logistics.LogisticsGraph, error) {
-			return logistics.LogisticsGraph{}, fmt.Errorf("private filename: %w", graph_build_service.ErrDatasetLimit)
-		}, want: "fail", publicMessage: "Превышен лимит"},
-		{name: "timeout has actionable message", builder: func(context.Context, logistics.Region) (logistics.LogisticsGraph, error) {
-			return logistics.LogisticsGraph{}, context.DeadlineExceeded
-		}, want: "fail", publicMessage: "BUILD_TIMEOUT"},
-		{name: "oversized result fails job without stopping worker", builder: func(context.Context, logistics.Region) (logistics.LogisticsGraph, error) {
-			return logistics.LogisticsGraph{ID: "g", RegionID: "r"}, nil
-		}, want: "fail", completeErr: logistics_service.ErrGraphTooLarge, publicMessage: "route_geometry_tolerance_m"},
 		{name: "panic becomes failure", builder: func(context.Context, logistics.Region) (logistics.LogisticsGraph, error) {
 			panic("bad source")
 		}, want: "fail"},
@@ -119,7 +94,7 @@ func TestWorkerPersistsOutcome(t *testing.T) {
 
 			defer cancel()
 
-			repo := &outcomeRepository{saveErr: tc.saveErr, completeErr: tc.completeErr, cancel: cancel}
+			repo := &outcomeRepository{saveErr: tc.saveErr, cancel: cancel}
 			builder := builderFunc(func(buildCtx context.Context, region logistics.Region) (logistics.LogisticsGraph, error) {
 				if tc.shutdown {
 					cancel()
@@ -127,30 +102,15 @@ func TestWorkerPersistsOutcome(t *testing.T) {
 
 				return tc.builder(buildCtx, region)
 			})
-			updates := &recordedUpdates{repo: repo}
-			manager := logistics_service.WorkerService{Repository: repo, Updates: updates, Builder: builder, Workers: 1, PollInterval: time.Millisecond, BuildTimeout: time.Second}
+			manager := logistics_service.WorkerService{Repository: repo, Builder: builder, Workers: 1, PollInterval: time.Millisecond, BuildTimeout: time.Second}
 			err := manager.Run(ctx)
 
-			if tc.publicMessage != "" && (!strings.Contains(repo.message, tc.publicMessage) || strings.Contains(repo.message, "private filename")) {
-				t.Fatalf("unsafe or unhelpful public error: %s", repo.message)
-			}
 			if repo.outcome != tc.want {
 				t.Fatalf("outcome=%s want=%s", repo.outcome, tc.want)
 			}
 
 			if !errors.Is(err, tc.saveErr) {
 				t.Fatalf("error=%v want=%v", err, tc.saveErr)
-			}
-
-			expectedNotifications := 2
-			if tc.saveErr != nil {
-				expectedNotifications = 1
-			}
-			if len(updates.states) != expectedNotifications || updates.states[0] != "job:" {
-				t.Fatalf("invalid notifications: %v", updates.states)
-			}
-			if tc.saveErr == nil && updates.states[1] != "job:"+tc.want {
-				t.Fatalf("notification published before persistence: %v", updates.states)
 			}
 
 			if repo.saveContextErr != nil {

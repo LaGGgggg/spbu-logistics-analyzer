@@ -3,11 +3,15 @@ package graph_build_service
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
+
+var ErrNoFreightFacilities = errors.New("no freight facilities matched the filters")
 
 type Service struct {
 	Source Source
@@ -20,12 +24,18 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 		return logistics.LogisticsGraph{}, err
 	}
 
-	if err := p.Policy.Validate(); err != nil {
-		return logistics.LogisticsGraph{}, err
-	}
-
 	if p.Source == nil {
 		return logistics.LogisticsGraph{}, fmt.Errorf("no dataset source configured")
+	}
+
+	policy := p.Policy
+
+	if region.Optimization != nil {
+		policy.Optimization = *region.Optimization
+	}
+
+	if err := policy.Validate(); err != nil {
+		return logistics.LogisticsGraph{}, err
 	}
 
 	dataset, err := p.Source.Load(ctx, region)
@@ -46,12 +56,12 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			return g, err
 		}
 
-		if !contains(region.Bounds, f.Coordinates) {
+		if !containsFacility(region, f.Coordinates) {
 			continue
 		}
 
 		g.Coverage.Candidates++
-		node, ok := p.Policy.Classify(f, dataset.References)
+		node, ok := policy.Classify(f, dataset.References)
 
 		if !ok {
 			g.Coverage.Rejected++
@@ -73,7 +83,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			continue
 		}
 
-		if ref.Coordinates != nil && !contains(region.Bounds, *ref.Coordinates) {
+		if ref.Coordinates != nil && !containsFacility(region, *ref.Coordinates) {
 			continue
 		}
 
@@ -110,7 +120,7 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 			id = "physical:" + ref.PhysicalID
 		}
 
-		node := logistics.LogisticsNode{ID: id, RegionID: region.ID, Name: ref.Name, Coordinates: *ref.Coordinates, Modes: ref.Modes, ExternalIDs: ref.ExternalIDs, Sources: []string{ref.Source}, Kind: "freight_facility"}
+		node := logistics.LogisticsNode{ID: id, RegionID: region.ID, Name: ref.Name, Coordinates: *ref.Coordinates, Modes: ref.Modes, ExternalIDs: ref.ExternalIDs, Sources: []string{ref.Source}, Kind: "freight_facility", Weight: 1}
 
 		if node.Name == "" {
 			node.Name = id
@@ -126,12 +136,35 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 	g.Coverage.Accepted = len(g.Nodes)
 
 	if len(g.Nodes) == 0 {
-		return g, fmt.Errorf("no confirmed freight facilities in region %s", region.ID)
+		return g, fmt.Errorf("region %s: %w", region.ID, ErrNoFreightFacilities)
 	}
 
-	if err := connect(ctx, &g, dataset.Tracks, p.Policy.MaximumSnapKM, p.Policy.RouteGeometryToleranceM); err != nil {
+	tracks := dataset.Tracks
+	if policy.Optimization <= logistics.NetworkOptimization && len(dataset.PassengerTracks) != 0 {
+		tracks = slices.Concat(tracks, dataset.PassengerTracks)
+	}
+	if err := connect(ctx, &g, tracks, policy); err != nil {
 		return g, err
 	}
+
+	if len(g.Regions) > 0 {
+		for i := range g.Nodes {
+			node := &g.Nodes[i]
+			node.RegionIDs = []string{}
+			for _, region := range g.Regions {
+				if region.Contains(node.Coordinates) {
+					node.RegionIDs = append(node.RegionIDs, region.ID)
+				}
+			}
+		}
+	}
+
+	if len(g.Regions) >= 2 {
+		pruneTransit(&g)
+	}
+	condense(&g, policy.MaximumNodes)
+
+	CalculateMetrics(&g)
 
 	if err := g.Validate(); err != nil {
 		return g, err

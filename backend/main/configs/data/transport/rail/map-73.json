@@ -1,0 +1,13 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "913504601"}], "name": "Тюрлема", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 248904)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1157598114"}], "name": "Алатырь", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 247600)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1296659597"}], "name": "Вурнары", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 245501)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1555358414"}], "name": "Чебоксары", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 248504)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1853225772"}], "name": "Цивильск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 248302)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1945935720"}], "name": "Ибреси", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 248001)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2349229711"}], "name": "Новочебоксарск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 248603)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4234085820"}], "name": "Урмары", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 248800)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4795178534"}], "name": "Канаш", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 248105)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "6431811136"}], "name": "Шумерля", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 245304)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "7807969155"}], "name": "Киря", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 247808)"}
+]

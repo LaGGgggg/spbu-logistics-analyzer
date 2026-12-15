@@ -1,0 +1,23 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "247213111"}], "name": "Новки 1", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 263001)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "265721144"}], "name": "Ковров-Грузовой", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 240902)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "301066407"}], "name": "Покров", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 231509)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "303998149"}], "name": "Петушки", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 262102)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "321975369"}], "name": "Александров-1", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 237007)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "425217181"}], "name": "Муром 1", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 240000)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "789884582"}], "name": "Бутылицы", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 243506)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1108828067"}], "name": "Курлово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 242109)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1125510954"}], "name": "Эсино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 240809)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1273505272"}], "name": "Улыбышево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 242607)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1280162298"}], "name": "Гусь-Хрустальный", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 242202)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1282528530"}], "name": "Алферово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 243205)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1283152691"}], "name": "Восход", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 240705)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1290785063"}], "name": "Комиссаровка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 242306)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1987281811"}], "name": "Арсаки", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 236803)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2967849710"}], "name": "Селиваново", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 240300)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3427527456"}], "name": "Балакирево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 313304)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3843090882"}], "name": "Добрятино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 243309)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4741861529"}], "name": "Усад", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 231405)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4795178539"}], "name": "Вековка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 241604)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "5691045824"}], "name": "Владимир", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 262704)"}
+]

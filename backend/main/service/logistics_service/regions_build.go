@@ -10,19 +10,15 @@ import (
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
 
-func (s *Service) RequestRegionsBuild(ctx context.Context, ids []string) (BuildResult, error) {
-	region, err := s.combinedRegion(ctx, ids)
+func (s *Service) RequestRegionsBuild(ctx context.Context, ids []string, optimization *int) (BuildResult, error) {
+	region, err := s.combinedRegion(ctx, ids, optimization)
 	if err != nil {
 		return BuildResult{}, err
 	}
-	result, err := s.repository.RequestAreaBuild(ctx, region)
-	if err == nil {
-		result.Region = &region
-	}
-	return result, err
+	return s.requestGeneratedBuild(ctx, region)
 }
 
-func (s *Service) combinedRegion(ctx context.Context, ids []string) (logistics.Region, error) {
+func (s *Service) combinedRegion(ctx context.Context, ids []string, optimization *int) (logistics.Region, error) {
 	sorted := slices.Clone(ids)
 	slices.Sort(sorted)
 	if len(sorted) < 2 {
@@ -48,10 +44,17 @@ func (s *Service) combinedRegion(ctx context.Context, ids []string) (logistics.R
 	for i, id := range sorted {
 		preset, ok := byID[id]
 		if !ok {
+			if catalog, hasMap := s.areas.(interface {
+				MapRegion(string) (logistics.Region, bool)
+			}); hasMap {
+				preset, ok = catalog.MapRegion(id)
+			}
+		}
+		if !ok {
 			return logistics.Region{}, ErrNotFound
 		}
 		b := preset.Bounds
-		regions = append(regions, logistics.RegionExtent{ID: id, Name: preset.Name, Bounds: b})
+		regions = append(regions, logistics.RegionExtent{ID: id, Name: preset.Name, Bounds: b, Geometry: preset.Geometry})
 		if i == 0 {
 			bounds = b
 			continue
@@ -62,7 +65,7 @@ func (s *Service) combinedRegion(ctx context.Context, ids []string) (logistics.R
 		}
 	}
 
-	region, err := s.areaRegion(ctx, bounds)
+	region, err := s.areaRegion(ctx, bounds, optimization, regions)
 	if err != nil {
 		return logistics.Region{}, err
 	}

@@ -1,115 +1,274 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/golos-text";     
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Golos Text Variable', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-metric: var(--metric-color);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #25354b;
-  background: #e9eff4;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-size: 13px;
-  line-height: 1.5;
-  font-weight: 400;
   color-scheme: light;
-  --ink: #25354b;
-  --muted: #65778d;
-  --accent: #3269ce;
-  --glass: linear-gradient(125deg, #ffffffbb, #ffffff69);
-  --glass-border: 1px solid #ffffffd1;
-  --glass-shadow:
-    0 12px 42px #314a7212, inset 0 1px 0 #fff, inset 1px 0 0 #ffffff75;
+  accent-color: var(--primary);
+  --background: #fff;
+  --foreground: #242424;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #755b07;
+  --primary-foreground: #fff;
+  --secondary: var(--card);
+  --secondary-foreground: var(--foreground);
+  --muted: #f2f2f2;
+  --muted-foreground: #606060;
+  --accent: #eaeaea;
+  --accent-foreground: var(--foreground);
+  --destructive: #b82f2b;
+  --border: #e0e0e0;
+  --input: #d4d4d4;
+  --ring: var(--primary);
+  --signal: #ffdc55;
+  --signal-foreground: #251f0c;
+  --chart-1: #8c5829;
+  --chart-2: #aa523a;
+  --chart-3: #616a3d;
+  --chart-4: #77675c;
+  --chart-5: #b3822c;
+  --radius: 0.75rem;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --map-boundary: #907000;
+  --map-marker: #dca900;
+  --map-route: #943d27;
+  --map-unclassified: #737373;
+  --transport-rail: #d53b53;
+  --transport-sea: #00805b;
+  --transport-river: #bd6506;
+  --metric-color: #cc482d;
 }
-* {
-  box-sizing: border-box;
+
+.dark {
+  color-scheme: dark;
+  --background: #1c1a17;
+  --foreground: #f2ece3;
+  --card: #24211d;
+  --popover: #2b2722;
+  --primary: var(--signal);
+  --primary-foreground: #261c0e;
+  --secondary: #332e26;
+  --muted: #2f2a23;
+  --muted-foreground: #bfb4a3;
+  --accent: #42341f;
+  --accent-foreground: #f4dcae;
+  --destructive: #f08075;
+  --border: #443d32;
+  --input: #514638;
+  --chart-1: #dfa86f;
+  --chart-2: #dd8b73;
+  --chart-3: #aab682;
+  --chart-4: #b7a091;
+  --chart-5: #ecc16c;
+  --map-boundary: #f0cb45;
+  --map-marker: var(--signal);
+  --map-route: #f3a77a;
+  --map-unclassified: #adadad;
+  --transport-rail: #fc7084;
+  --transport-sea: #34ca8a;
+  --transport-river: #f8a33e;
+  --metric-color: #ff805f;
 }
-body {
-  margin: 0;
-  min-width: 360px;
-}
-button,
-input,
-select {
-  font: inherit;
-}
-button,
-a,
-input,
-select {
-  -webkit-tap-highlight-color: transparent;
-  outline-offset: 4px;
-}
-button {
-  cursor: pointer;
-  border: 0;
-  background: none;
-  color: inherit;
-  transition:
-    background 0.18s,
-    box-shadow 0.18s,
-    color 0.18s,
-    transform 0.18s;
-}
-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-summary:focus-visible {
-  outline: 2px solid #3269ce;
-}
-a {
-  color: inherit;
-}
-input,
-select {
-  min-width: 0;
-  color: var(--ink);
-}
-input::placeholder {
-  color: #7b8a9e;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-code,
-pre,
-.mono {
-  font-family: "SFMono-Regular", Consolas, monospace;
-}
-code {
-  font-size: 11px;
-}
-svg {
-  flex-shrink: 0;
-}
-pre {
-  margin: 0;
-}
-summary {
-  cursor: pointer;
-}
-::selection {
-  background: #bdd4f5;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    scroll-behavior: auto !important;
-    transition: none !important;
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.leaflet-container {
+  font-family: 'Golos Text Variable', system-ui, sans-serif;
+  background: var(--muted);
+}
+
+.leaflet-tile-pane {
+  filter: grayscale(1) brightness(1.08) contrast(0.82);
+}
+
+.dark .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(0.82) contrast(0.88);
+}
+
+.dark .leaflet-control-attribution {
+  background: color-mix(in oklch, var(--card) 85%, transparent);
+  color: var(--muted-foreground);
+}
+
+.leaflet-container a {
+  color: var(--primary);
+}
+
+.leaflet-attribution-flag {
+  filter: grayscale(1);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: var(--primary);
+}
+
+.leaflet-tooltip.node-label {
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.leaflet-tooltip.node-label::before {
+  display: none;
+}
+
+.leaflet-interactive:focus {
+  outline: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.leaflet-graph-pane > svg,
+.leaflet-stations-pane > svg {
+  pointer-events: none;
+}
+
+.graph-node {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 150ms ease, stroke 200ms ease, stroke-width 200ms ease;
+}
+.graph-node:hover,
+.graph-node-active {
+  transform: scale(1.3);
+}
+
+.graph-node-active {
+  stroke: var(--map-marker);
+}
+
+.route-itinerary li::before,
+.route-itinerary li:not(:last-child)::after {
+  position: absolute;
+  content: '';
+}
+
+.route-itinerary li::before {
+  z-index: 1;
+  inset: 4px auto auto 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--map-route);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.route-itinerary li:not(:last-child)::after {
+  inset: 12px auto -8px 5px;
+  width: 2px;
+  background: var(--map-route);
+}
+
+
+.leaflet-marker-icon.route-endpoint {
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50% 50% 0;
+  background: #191919;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px #0003;
+  pointer-events: none;
+}
+
+.leaflet-marker-icon.route-endpoint.destination {
+  border-radius: 50% 50% 50% 0;
+  background: var(--signal);
+  color: var(--signal-foreground);
 }

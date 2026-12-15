@@ -15,10 +15,47 @@ import (
 type WorkerService struct {
 	Repository   Repository
 	Builder      graph_build_service.Builder
-	Updates      JobNotifier
 	Workers      int
+	JobsReady    <-chan struct{}
 	PollInterval time.Duration
 	BuildTimeout time.Duration
+	JobNotifier  JobNotifier
+
+	activeMu sync.Mutex
+	active   map[string]context.CancelFunc
+}
+
+// CancelBuild interrupts an active build in this process. The durable state
+// transition is made first by Service.CancelJob; a missing entry is valid for a
+// queued job and for a job that has just finished.
+func (m *WorkerService) CancelBuild(jobID string) {
+
+	m.activeMu.Lock()
+	cancel := m.active[jobID]
+	m.activeMu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (m *WorkerService) registerBuild(jobID string, cancel context.CancelFunc) {
+
+	m.activeMu.Lock()
+
+	if m.active == nil {
+		m.active = make(map[string]context.CancelFunc)
+	}
+
+	m.active[jobID] = cancel
+	m.activeMu.Unlock()
+}
+
+func (m *WorkerService) unregisterBuild(jobID string) {
+
+	m.activeMu.Lock()
+	delete(m.active, jobID)
+	m.activeMu.Unlock()
 }
 
 func (m *WorkerService) Run(ctx context.Context) error {
@@ -48,10 +85,7 @@ func (m *WorkerService) Run(ctx context.Context) error {
 				job, region, err := m.Repository.Claim(ctx)
 
 				if err == nil {
-					if m.Updates != nil {
-						m.Updates.NotifyJobChanged(job.ID)
-					}
-
+					m.notifyJobChanged(job.ID)
 					if err := m.execute(ctx, job, region); err != nil {
 						failures <- err
 						cancel()
@@ -69,6 +103,7 @@ func (m *WorkerService) Run(ctx context.Context) error {
 				select {
 				case <-ctx.Done():
 					return
+				case <-m.JobsReady:
 				case <-ticker.C:
 				}
 			}
@@ -87,11 +122,28 @@ func (m *WorkerService) Run(ctx context.Context) error {
 
 func (m *WorkerService) execute(ctx context.Context, job Job, region logistics.Region) error {
 
-	started := time.Now()
-	slog.Info("build started", "job_id", job.ID, "region_id", region.ID)
 	buildCtx, cancel := context.WithTimeout(ctx, m.BuildTimeout)
 
+	m.registerBuild(job.ID, cancel)
+
+	defer m.unregisterBuild(job.ID)
 	defer cancel()
+
+	// A cancellation may have been committed after Claim and before this worker
+	// registered its context. Re-read the durable state to close that race.
+	current, err := m.Repository.GetJob(buildCtx, job.ID)
+
+	if err != nil {
+		if errors.Is(err, context.Canceled) && ctx.Err() == nil {
+			return nil
+		}
+
+		return fmt.Errorf("check build job %s: %w", job.ID, err)
+	}
+
+	if current.Status != Processing {
+		return nil
+	}
 
 	result, err := safeBuild(buildCtx, m.Builder, region)
 
@@ -107,49 +159,48 @@ func (m *WorkerService) execute(ctx context.Context, job Job, region logistics.R
 		}
 	}
 
-	saveTimeout := 2 * time.Minute
-
-	if ctx.Err() != nil {
-		saveTimeout = 5 * time.Second
-	}
-
-	saveCtx, saveCancel := context.WithTimeout(context.Background(), saveTimeout)
+	saveCtx, saveCancel := context.WithTimeout(context.Background(), 5*time.Second)
 
 	defer saveCancel()
 
 	if ctx.Err() != nil {
 		err = m.Repository.Requeue(saveCtx, job.ID)
+	} else if errors.Is(buildCtx.Err(), context.Canceled) {
+		// Cancellation from the API has already transitioned the job to
+		// cancelled. In particular, it must not be overwritten with failed.
+		return nil
 	} else if err != nil {
-		slog.Error("build failed", "job_id", job.ID, "duration", time.Since(started), "error", err)
+		slog.Error("build failed", "job_id", job.ID, "error", err)
 		message := "Не удалось построить граф. Проверьте исходные данные и повторите попытку."
-
-		if errors.Is(err, graph_build_service.ErrDatasetLimit) {
-			message = "Превышен лимит обработки OSM-данных. Для этой области требуется увеличить лимиты или подготовить меньшую региональную выгрузку."
-		} else if errors.Is(err, context.DeadlineExceeded) {
-			message = "Построение превысило отведённое время. Проверьте BUILD_TIMEOUT и объём исходных данных."
+		switch {
+		case errors.Is(err, context.DeadlineExceeded) || errors.Is(buildCtx.Err(), context.DeadlineExceeded):
+			message = "Построение превысило время ожидания. Попробуйте выбрать меньшую область."
+		case errors.Is(err, ErrOverpassUnavailable):
+			message = "Не удалось получить данные от Overpass. Выберите готовый регион, уменьшите область или повторите попытку позже."
+		case errors.Is(err, graph_build_service.ErrNoFreightFacilities):
+			message = "В выбранной области нет узлов, подходящих под фильтры. Выберите другую область или снизьте степень оптимизации."
 		}
-
 		err = m.Repository.Fail(saveCtx, job.ID, message)
 	} else {
 		err = m.Repository.Complete(saveCtx, job, result)
+	}
 
-		if errors.Is(err, ErrGraphTooLarge) {
-			slog.Error("graph payload exceeds storage limit", "job_id", job.ID)
-			err = m.Repository.Fail(saveCtx, job.ID, "Результат графа слишком велик для сохранения. Увеличьте route_geometry_tolerance_m или уменьшите область.")
-		} else if err == nil {
-			slog.Info("build completed", "job_id", job.ID, "graph_id", result.ID, "duration", time.Since(started), "nodes", len(result.Nodes), "edges", len(result.Edges))
-		}
+	if errors.Is(err, ErrJobCancelled) {
+		return nil
 	}
 
 	if err != nil {
 		return fmt.Errorf("persist build outcome for %s: %w", job.ID, err)
 	}
 
-	if m.Updates != nil {
-		m.Updates.NotifyJobChanged(job.ID)
-	}
-
+	m.notifyJobChanged(job.ID)
 	return nil
+}
+
+func (m *WorkerService) notifyJobChanged(id string) {
+	if m.JobNotifier != nil {
+		m.JobNotifier.NotifyJobChanged(id)
+	}
 }
 
 func safeBuild(ctx context.Context, builder graph_build_service.Builder, region logistics.Region) (result logistics.LogisticsGraph, err error) {

@@ -13,6 +13,7 @@ type LogisticsGraph struct {
 	Regions  []RegionExtent  `json:"regions,omitempty"`
 	Nodes    []LogisticsNode `json:"nodes"`
 	Edges    []LogisticsEdge `json:"edges"`
+	Metrics  *GraphMetrics   `json:"metrics,omitempty"`
 }
 
 func (g LogisticsGraph) Validate() error {
