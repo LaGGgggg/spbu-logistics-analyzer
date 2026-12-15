@@ -6,7 +6,7 @@ import { divIcon } from 'leaflet'
 import { FitToRegion } from './FitToRegion'
 import { RegionsLayer } from './RegionsLayer'
 import { BBoxDrawer, type BBox } from './BBoxDrawer'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { Bounds, Coordinates, LogisticsEdge, LogisticsGraph, LogisticsNode } from '@/api/types'
 import { GraphNodes } from './GraphNodes'
 import { FitToNodes } from './FitToNodes'
@@ -29,6 +29,7 @@ export type MapRegion = {
 }
 
 type MapViewProps = {
+    children?: ReactNode
     regions?: MapRegion[]
     bbox?: BBox | null
     pickingRegions?: boolean
@@ -61,6 +62,7 @@ const DEFAULT_CENTER: [number, number] = [61, 90]
 const DEFAULT_ZOOM = 3
 
 export function MapView({
+    children,
     regions = [],
     bbox,
     graph,
@@ -120,7 +122,7 @@ export function MapView({
                 />
             )}
 
-            {graph && !routePaths.length && <FitToNodes nodes={graph.nodes} />}
+            {graph && !children && !routePaths.length && <FitToNodes nodes={graph.nodes} />}
             {routePaths.length > 0 && <FitToRoute key={routeFitKey} paths={routePaths} />}
             <Pane name="graph" style={{ zIndex: 450 }}>
                 <GraphEdges edges={edges} />
@@ -143,6 +145,7 @@ export function MapView({
                     />
                 ))}
             </Pane>
+            {children}
             <Pane name="stations" style={{ zIndex: 460 }}>
                 <GraphNodes nodes={nodes} selectedId={selectedNodeId} onSelect={onSelectNode} assistClicks={!!endpoints} />
             </Pane>
@@ -162,7 +165,7 @@ export function MapView({
                         : { color: 'var(--map-boundary)', weight: 2, fillColor: 'var(--signal)', fillOpacity: pickingRegions ? 0.42 : 0.15 }}
                 />
             ))}
-            {!pickingRegions && regions.length > 0 && !routePaths.length && <FitToRegion geometry={regionsArea} />}
+            {!children && !pickingRegions && regions.length > 0 && !routePaths.length && <FitToRegion geometry={regionsArea} />}
 
 
             {drawMode && (

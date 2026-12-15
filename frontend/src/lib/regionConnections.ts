@@ -11,6 +11,8 @@ export function presetGeometry(regions: RegionPreset[]): MultiPolygon {
 }
 
 export type RegionConnection = {
+    origin: string
+    destination: string
     id: string
     label: string
     edges: LogisticsEdge[]
@@ -21,13 +23,7 @@ export function getRegionConnections(graph: LogisticsGraph, visibleModes: Set<Tr
     if (regions.length < 2) return []
 
     const names = new Map(regions.map(({ id, name }) => [id, name]))
-    const membership = new Map(graph.nodes.map(({ id, region_ids, coordinates: { longitude, latitude } }) => [
-        id,
-        new Set(region_ids ?? regions.filter(({ bounds }) =>
-            longitude >= bounds.west && longitude <= bounds.east &&
-            latitude >= bounds.south && latitude <= bounds.north,
-        ).map(({ id }) => id)),
-    ]))
+    const membership = regionMembership(graph)
     const connections = new Map<string, RegionConnection>()
 
     for (const edge of graph.edges) {
@@ -44,7 +40,7 @@ export function getRegionConnections(graph: LogisticsGraph, visibleModes: Set<Tr
                 const connection = connections.get(id)
                 if (connection) connection.edges.push(edge)
                 else connections.set(id, {
-                    id,
+                    id, origin, destination,
                     label: `${names.get(origin)} ${edge.directed ? '→' : '↔'} ${names.get(destination)}`,
                     edges: [edge],
                 })
@@ -52,4 +48,15 @@ export function getRegionConnections(graph: LogisticsGraph, visibleModes: Set<Tr
         }
     }
     return [...connections.values()].sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+}
+
+export function regionMembership(graph: LogisticsGraph) {
+    const regions = graph.regions ?? []
+    return new Map(graph.nodes.map(({ id, region_ids, coordinates: { longitude, latitude } }) => [
+        id,
+        new Set(region_ids ?? regions.filter(({ bounds }) =>
+            longitude >= bounds.west && longitude <= bounds.east &&
+            latitude >= bounds.south && latitude <= bounds.north,
+        ).map(({ id }) => id)),
+    ]))
 }

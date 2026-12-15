@@ -22,6 +22,7 @@ import { getRegionConnections, presetGeometry } from './lib/regionConnections'
 import { starterGraph, type StarterScenario } from './lib/starterScenarios'
 import { MapPinned, Milestone } from 'lucide-react'
 import { Button } from './components/ui/button'
+import { LinkComparison } from './components/route/LinkComparison'
 import { RouteAnalysis } from './components/route/RouteAnalysis'
 import { routeGeometry } from './lib/mapRoutes'
 import { RegionPicker } from './build/RegionPicker'
@@ -54,7 +55,8 @@ function App() {
   const [draftRegions, setDraftRegions] = useState<MapRegion[] | null>(null)
   const pickingRegions = draftRegions !== null
   const [analyzing, setAnalyzing] = useState(false)
-  const focusedMap = pickingRegions || analyzing
+  const [comparing, setComparing] = useState(false)
+  const focusedMap = pickingRegions || analyzing || comparing
   const [presets, setPresets] = useState<RegionPreset[] | null>(null)
   const [chosenIds, setChosenIds] = useState<string[]>([])
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null)
@@ -402,6 +404,8 @@ function App() {
   }
 
   function handleToolSelect(tool: WorkspaceTool) {
+    setComparing(false)
+    if (comparing && tool === 'connections') return
     if (tool === 'analysis') {
       if (analyzing) setAnalyzing(false)
       else openAnalysis()
@@ -443,7 +447,7 @@ function App() {
       focusedMap={focusedMap}
       rightOpen={!focusedMap && rightOpen}
       leftPanel={focusedMap ? null : leftPanel}
-      activeTool={analyzing ? 'analysis' : pickingRegions ? 'map' : activeTool}
+      activeTool={comparing ? 'connections' : analyzing ? 'analysis' : pickingRegions ? 'map' : activeTool}
       hasGraph={!pickingRegions && !!graph}
       hasConnections={!pickingRegions && !!graph?.regions?.length}
       canRoute={!building && !drawMode && !pickingRegions}
@@ -504,6 +508,7 @@ function App() {
             onAssignEndpoint: assignEndpoint, onPickEndpoint: pickEndpoint, onChangeProfile: setRouteProfile,
             onSwap: swapEndpoints, onReset: resetRoute, onShowMap: showRouteOnMap,
           }}
+          onCompare={() => { setRoutePicking(null); setComparing(true) }}
           onOpenAnalysis={openAnalysis}
           onBuildGraph={openBuildPanel}
           onUseNodeForRoute={assignEndpoint}
@@ -513,7 +518,19 @@ function App() {
         />
       }
     >
-      {analyzing && graph ? (
+      {comparing && graph && connections.length ? (
+        <LinkComparison graph={graph} regions={mapRegions} connections={connections}
+          visibleModes={visibleModes} initialId={selectedConnectionId}
+          onClose={() => { setComparing(false); setSelectedConnectionId(null) }}
+          onAnalyze={(from, to) => {
+            setStartId(from)
+            setEndId(to)
+            setRouteProfile('network')
+            setRightTab('route')
+            setComparing(false)
+            openAnalysis()
+          }} />
+      ) : analyzing && graph ? (
         <RouteAnalysis
           graph={graph}
           initialStart={rightTab === 'route' ? startId : rightTab === 'node' ? selectedNodeId : null}
@@ -554,7 +571,7 @@ function App() {
       )}
       {draftRegions ? (
         <RegionPicker regions={draftRegions} onChange={setDraftRegions} onCancel={cancelRegionPicker} onFinish={finishRegionPicker} />
-      ) : !analyzing && !leftPanel && !rightOpen && !building && !drawMode && !routePicking && (
+      ) : !focusedMap && !leftPanel && !rightOpen && !building && !drawMode && !routePicking && (
         <div className="absolute inset-x-12 top-3 z-[1000] flex flex-wrap justify-center gap-2">
           <Button className="h-9 rounded-lg bg-card shadow-sm" variant="outline" onClick={startRegionPicker}>
             <MapPinned data-icon="inline-start" /> Выбрать регионы

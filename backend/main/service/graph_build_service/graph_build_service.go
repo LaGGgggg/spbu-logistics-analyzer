@@ -159,9 +159,6 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 		}
 	}
 
-	if len(g.Regions) >= 2 {
-		pruneTransit(&g)
-	}
 	condense(&g, policy.MaximumNodes)
 
 	CalculateMetrics(&g)
