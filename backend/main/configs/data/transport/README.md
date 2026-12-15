@@ -144,5 +144,5 @@ curl -fsSG --data-urlencode 'data=[out:json][timeout:30];way[railway=rail](51.70
 curl -fsSG --data-urlencode 'data=[out:json][timeout:50];way[railway=rail](51.14,55.01,52.07,58.72);out geom qt;' https://overpass-api.de/api/interpreter -o var/orsk.json
 python configs/data/transport/extract.py var/far-eastern-fed-district-latest.osm.pbf var/far-eastern-small.osm.pbf
 python -B configs/data/transport/interregional.py hotosm_rus_railways_osm_geojson.zip Kniga_2_2026-12-10.xls osm2esr.csv hotosm_rus_sea_ports_osm_geojson.zip configs/data/transport/interregional.osm.pbf var/ore.json var/orsk.json var/far-eastern-small.osm.pbf
-go test ../tests/application/graph_build_service -run 'TestInterregional|TestSamaraOrenburgNoRemoteDetours'
+go test ../tests/application/graph_build_service -run 'TestInterregional|TestSamaraOrenburgFullTransit'
 ```

@@ -12,9 +12,9 @@ export function RegionConnectionsPanel({ connections, selectedId, onChange }: {
     return (
         <section className="flex flex-col gap-3">
             <h2 className="font-semibold">Прямые связи между регионами</h2>
-            <p className="text-sm text-muted-foreground">
-                Для каждой пары учитываются связи между узлами за пределами зоны пересечения её границ.
-            </p>
+            {connections.length > 0 && <p className="text-sm text-muted-foreground">
+                Выберите направление, чтобы оставить на карте только его связи. Для выбора по расстоянию нажмите «Сравнить связи на карте».
+            </p>}
             {selectedId && <Button variant="outline" onClick={() => onChange(null)}>Показать весь граф</Button>}
             {connections.length === 0 && (
                 <p className="text-sm text-muted-foreground">Прямых связей для выбранных видов транспорта нет. Чтобы проверить путь через промежуточные станции, откройте «Маршрут».</p>
@@ -31,8 +31,11 @@ export function RegionConnectionsPanel({ connections, selectedId, onChange }: {
                             <span className="font-medium">{label}</span>
                             <span className="text-muted-foreground">
                                 {[...new Set(edges.map(({ mode }) => MODE_LABEL[mode]))].join(', ')}
-                                {' · Дуг '}{number.format(edges.length)}
-                                {' · '}{number.format(edges.reduce((sum, edge) => sum + edge.distance_km, 0))} км
+                                {' · Связей '}{number.format(edges.length)}
+                                {' · от '}{number.format(Math.min(...edges.map(edge => edge.distance_km)))} км
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                                Суммарная длина · {number.format(edges.reduce((sum, edge) => sum + edge.distance_km, 0))} км
                             </span>
                         </button>
                     </li>

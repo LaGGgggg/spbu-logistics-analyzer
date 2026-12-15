@@ -272,3 +272,14 @@
   background: var(--signal);
   color: var(--signal-foreground);
 }
+
+.link-number span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0004;
+  color: white;
+  font-weight: 700;
+}

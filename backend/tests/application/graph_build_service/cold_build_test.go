@@ -291,7 +291,7 @@ func TestInterregionalColdBuild(t *testing.T) {
 	}
 }
 
-func TestSamaraOrenburgNoRemoteDetours(t *testing.T) {
+func TestSamaraOrenburgFullTransit(t *testing.T) {
 	for _, ids := range [][]string{{"map-84", "map-33"}, {"map-84", "map-33", "map-51"}} {
 		t.Run(fmt.Sprint(ids), func(t *testing.T) { checkVolgaRoutes(t, ids) })
 	}
@@ -356,12 +356,14 @@ func checkVolgaRoutes(t *testing.T, ids []string) {
 			t.Fatalf("unexpected station outside selection: %s", node.Name)
 		}
 	}
-	for _, edge := range g.Edges {
-		for _, point := range edge.Geometry {
-			if !region.Bounds.Contains(point) {
-				t.Fatalf("remote detour on %s via %+v", edge.ID, point)
-			}
-		}
+	// Include longer transit alternatives in the graph even when the map
+	// can show a much shorter route between the selected regions.
+	if !slices.ContainsFunc(g.Edges, func(edge logistics.LogisticsEdge) bool {
+		return edge.Mode == logistics.TransportRail && slices.ContainsFunc(edge.Geometry, func(point logistics.Coordinates) bool {
+			return !region.Bounds.Contains(point)
+		})
+	}) {
+		t.Error("transit outside the selected bounds was discarded")
 	}
 	requireConnections(t, g, logistics.TransportRail, "Самара", "Кинель", "Бузулук", "Оренбург", "Орск")
 	requireConnections(t, g, logistics.TransportRail, "Оренбург", "Самара")
