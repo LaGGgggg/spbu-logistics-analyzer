@@ -290,3 +290,53 @@ func TestInterregionalColdBuild(t *testing.T) {
 		}
 	}
 }
+
+func TestSamaraOrenburgNoRemoteDetours(t *testing.T) {
+	for _, ids := range [][]string{{"map-84", "map-33"}, {"map-84", "map-33", "map-51"}} {
+		t.Run(fmt.Sprint(ids), func(t *testing.T) { checkVolgaRoutes(t, ids) })
+	}
+}
+
+func checkVolgaRoutes(t *testing.T, ids []string) {
+	source := offlineSource(t)
+	region := logistics.Region{ID: "regions-volga", Name: "Самарская и Оренбургская области"}
+	for _, id := range ids {
+		r, ok := source.MapRegion(id)
+		if !ok {
+			t.Fatalf("missing map outline %s", id)
+		}
+		if len(region.Regions) == 0 {
+			region.Bounds = r.Bounds
+		}
+		a, b := region.Bounds, r.Bounds
+		region.Bounds = logistics.Bounds{
+			West: min(a.West, b.West), East: max(a.East, b.East),
+			South: min(a.South, b.South), North: max(a.North, b.North),
+		}
+		region.Regions = append(region.Regions, logistics.RegionExtent{ID: id, Name: r.Name, Bounds: r.Bounds, Geometry: r.Geometry})
+	}
+	resolved, err := source.ResolveRegions(t.Context(), region.Bounds, region.Regions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	region.SourceID, region.SourceVersion = resolved.ID, resolved.Version
+	builder := graph_build_service.Service{Policy: source.Catalog.Policy, Source: source}
+	g, err := builder.Build(t.Context(), region)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, node := range g.Nodes {
+		if len(node.RegionIDs) == 0 {
+			t.Fatalf("unexpected station outside selection: %s", node.Name)
+		}
+	}
+	for _, edge := range g.Edges {
+		for _, point := range edge.Geometry {
+			if !region.Bounds.Contains(point) {
+				t.Fatalf("remote detour on %s via %+v", edge.ID, point)
+			}
+		}
+	}
+	requireConnections(t, g, logistics.TransportRail, "Самара", "Кинель", "Бузулук", "Оренбург", "Орск")
+	requireConnections(t, g, logistics.TransportRail, "Оренбург", "Самара")
+}

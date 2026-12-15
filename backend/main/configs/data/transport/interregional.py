@@ -38,7 +38,7 @@ def map_regions():
     (HERE / 'map-regions.json').write_text(json.dumps(regions, ensure_ascii=False, separators=(',', ':'))+'\n')
 
 
-def generate(archive, book, mapping, ports, output):
+def generate(archive, book, mapping, ports, output, *supplements):
     cargo = freight_nodes(book, mapping)
     for file in HERE.glob('*-stations.json'):
         for ref in json.loads(file.read_text()):
@@ -51,6 +51,15 @@ def generate(archive, book, mapping, ports, output):
     primary = ['northwestern', 'siberian', 'tyumen', 'khmao']
     paths = [HERE / (k + '.osm.pbf') for k in primary]
     paths += sorted((HERE / 'inland').glob('*.osm.pbf'))
+    keys = ('oneway', 'oneway:railway', 'railway:traffic_mode', 'access', 'hgv', 'disused', 'abandoned')
+    # Supplement incomplete HOT coverage with Overpass way geometry.
+    for supplement in supplements:
+        with open(supplement, encoding='utf-8') as src:
+            for way in json.load(src)['elements']:
+                tags = way['tags']
+                if way['type'] == 'way' and tags.get('railway') == 'rail':
+                    coords = [(p['lon'], p['lat']) for p in way['geometry']]
+                    detailed[way['id']] = (coords, {k: tags[k] for k in keys if k in tags})
     for path in paths:
         inland = path.parent.name == 'inland'
         local = {}
@@ -70,7 +79,6 @@ def generate(archive, book, mapping, ports, output):
             if not f.is_way():
                 continue
             if t.get('railway') == 'rail':
-                keys = ('oneway', 'oneway:railway', 'railway:traffic_mode', 'access', 'hgv', 'disused', 'abandoned')
                 tags = {k: t[k] for k in keys if k in t}
                 if len(f.nodes) >= 2 and all(p.location.valid() for p in f.nodes):
                     detailed[f.id] = ([(p.lon, p.lat) for p in f.nodes], tags)
