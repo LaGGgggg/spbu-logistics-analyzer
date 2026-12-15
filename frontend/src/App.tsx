@@ -20,8 +20,10 @@ import { LogoutDialog } from './auth/LogoutDialog'
 import { compareRoutes, type RouteEndpoint, type RouteProfile } from './lib/routePlanner'
 import { getRegionConnections, presetGeometry } from './lib/regionConnections'
 import { starterGraph, type StarterScenario } from './lib/starterScenarios'
-import { MapPinned } from 'lucide-react'
+import { MapPinned, Milestone } from 'lucide-react'
 import { Button } from './components/ui/button'
+import { RouteAnalysis } from './components/route/RouteAnalysis'
+import { routeGeometry } from './lib/mapRoutes'
 import { RegionPicker } from './build/RegionPicker'
 import { buildSelection, toggleRegion } from './lib/localRegion'
 import { unionBounds } from './lib/geo'
@@ -51,6 +53,8 @@ function App() {
   const [regions, setRegions] = useState<MapRegion[]>([])
   const [draftRegions, setDraftRegions] = useState<MapRegion[] | null>(null)
   const pickingRegions = draftRegions !== null
+  const [analyzing, setAnalyzing] = useState(false)
+  const focusedMap = pickingRegions || analyzing
   const [presets, setPresets] = useState<RegionPreset[] | null>(null)
   const [chosenIds, setChosenIds] = useState<string[]>([])
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null)
@@ -95,14 +99,7 @@ function App() {
   const routeEdges = useMemo(() => {
     if (!graph || !route) return []
 
-    const byId = new Map(graph.edges.map(edge => [edge.id, edge]))
-    return route.segments.flatMap(segment => {
-      const edge = byId.get(segment.edgeId)
-      if (!edge) return []
-      return edge.from_node_id === segment.fromNodeId
-        ? [edge]
-        : [{ ...edge, geometry: edge.geometry.toReversed() }]
-    })
+    return routeGeometry(graph.edges, route)
   }, [graph, route])
 
   useEffect(() => {
@@ -399,7 +396,18 @@ function App() {
     if (open && isCompactWorkspace()) setLeftPanel(null)
   }
 
+  function openAnalysis() {
+    setRoutePicking(null)
+    setAnalyzing(true)
+  }
+
   function handleToolSelect(tool: WorkspaceTool) {
+    if (tool === 'analysis') {
+      if (analyzing) setAnalyzing(false)
+      else openAnalysis()
+      return
+    }
+    setAnalyzing(false)
     if (pickingRegions) {
       cancelRegionPicker()
       setLeftPanel(tool === 'build' ? 'build' : null)
@@ -414,11 +422,11 @@ function App() {
       return
     }
     if (tool === 'build' || tool === 'layers') {
-      setLeftPanel(leftPanel === tool ? null : tool)
+      setLeftPanel(!analyzing && leftPanel === tool ? null : tool)
       if (isCompactWorkspace()) setRightOpen(false)
       return
     }
-    if (rightOpen && rightTab === tool) {
+    if (!analyzing && rightOpen && rightTab === tool) {
       setRightOpen(false)
       return
     }
@@ -432,10 +440,10 @@ function App() {
 
   return (<>
     <AppLayout
-      pickingRegions={pickingRegions}
-      rightOpen={!pickingRegions && rightOpen}
-      leftPanel={pickingRegions ? null : leftPanel}
-      activeTool={pickingRegions ? 'map' : activeTool}
+      focusedMap={focusedMap}
+      rightOpen={!focusedMap && rightOpen}
+      leftPanel={focusedMap ? null : leftPanel}
+      activeTool={analyzing ? 'analysis' : pickingRegions ? 'map' : activeTool}
       hasGraph={!pickingRegions && !!graph}
       hasConnections={!pickingRegions && !!graph?.regions?.length}
       canRoute={!building && !drawMode && !pickingRegions}
@@ -496,6 +504,7 @@ function App() {
             onAssignEndpoint: assignEndpoint, onPickEndpoint: pickEndpoint, onChangeProfile: setRouteProfile,
             onSwap: swapEndpoints, onReset: resetRoute, onShowMap: showRouteOnMap,
           }}
+          onOpenAnalysis={openAnalysis}
           onBuildGraph={openBuildPanel}
           onUseNodeForRoute={assignEndpoint}
           connections={connections}
@@ -504,36 +513,58 @@ function App() {
         />
       }
     >
-      <MapView
-        pickingRegions={pickingRegions}
-        bbox={pickingRegions ? null : activeBounds}
-        graph={pickingRegions ? null : graph}
-        nodes={pickingRegions ? [] : displayNodes}
-        edges={pickingRegions ? [] : displayEdges}
-        routeFitKey={routeFitKey}
-        routeEdges={!pickingRegions && rightTab === 'route' ? routeEdges : []}
-        routePicking={routePicking}
-        onCancelRoutePicking={() => { setRoutePicking(null); handleRightOpenChange(true) }}
-        drawMode={drawMode}
-        building={building}
-        onDrawn={handleDrawn}
-        onDrawCancel={cancelDraw}
-        regions={draftRegions ?? mapRegions}
-        onSelectPlace={handleSelectPlace}
-        selectedNodeId={rightTab === 'route' ? endId ?? startId : selectedNodeId}
-        onSelectNode={handleMapNodeClick}
-        focusPoint={focusPoint}
-      />
+      {analyzing && graph ? (
+        <RouteAnalysis
+          graph={graph}
+          initialStart={rightTab === 'route' ? startId : rightTab === 'node' ? selectedNodeId : null}
+          initialEnd={rightTab === 'route' ? endId : null}
+          initialProfile={rightTab === 'route' ? routeProfile : 'network'}
+          onClose={() => setAnalyzing(false)}
+          onPlan={(start, end, profile) => {
+            setStartId(start)
+            setEndId(end)
+            setRouteProfile(profile)
+            setAnalyzing(false)
+            setLeftPanel(null)
+            setRightTab('route')
+            handleRightOpenChange(true)
+          }}
+        />
+      ) : (
+        <MapView
+          pickingRegions={pickingRegions}
+          bbox={pickingRegions ? null : activeBounds}
+          graph={pickingRegions ? null : graph}
+          nodes={pickingRegions ? [] : displayNodes}
+          edges={pickingRegions ? [] : displayEdges}
+          routeFitKey={routeFitKey}
+          routeEdges={!pickingRegions && rightTab === 'route' ? routeEdges : []}
+          routePicking={routePicking}
+          onCancelRoutePicking={() => { setRoutePicking(null); handleRightOpenChange(true) }}
+          drawMode={drawMode}
+          building={building}
+          onDrawn={handleDrawn}
+          onDrawCancel={cancelDraw}
+          regions={draftRegions ?? mapRegions}
+          onSelectPlace={handleSelectPlace}
+          selectedNodeId={rightTab === 'route' ? endId ?? startId : selectedNodeId}
+          onSelectNode={handleMapNodeClick}
+          focusPoint={focusPoint}
+        />
+      )}
       {draftRegions ? (
         <RegionPicker regions={draftRegions} onChange={setDraftRegions} onCancel={cancelRegionPicker} onFinish={finishRegionPicker} />
-      ) : !leftPanel && !rightOpen && !building && !drawMode && !routePicking && (
-        <Button
-          className="absolute top-3 left-1/2 z-[1000] h-9 -translate-x-1/2 rounded-lg bg-card shadow-sm"
-          variant="outline"
-          onClick={startRegionPicker}
-        >
-          <MapPinned data-icon="inline-start" /> Выбрать регионы
-        </Button>
+      ) : !analyzing && !leftPanel && !rightOpen && !building && !drawMode && !routePicking && (
+        <div className="absolute inset-x-12 top-3 z-[1000] flex flex-wrap justify-center gap-2">
+          <Button className="h-9 rounded-lg bg-card shadow-sm" variant="outline" onClick={startRegionPicker}>
+            <MapPinned data-icon="inline-start" /> Выбрать регионы
+          </Button>
+          {graph && (
+            <Button className="h-9 rounded-lg shadow-sm" onClick={openAnalysis}>
+              <Milestone data-icon="inline-start" /> Анализ маршрута
+            </Button>
+          )}
+        </div>
       )}
     </AppLayout>
     {authOpen && <AuthPage onSuccess={handleAuthSuccess} onClose={closeAuth} />}

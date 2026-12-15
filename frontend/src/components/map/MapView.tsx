@@ -1,7 +1,8 @@
 import 'leaflet/dist/leaflet.css'
 import { selectedPaths } from '@/lib/mapRoutes'
 import type { FeatureCollection, GeoJsonObject, Geometry } from 'geojson'
-import { MapContainer, TileLayer, GeoJSON, ScaleControl, Rectangle, Pane, Polyline } from 'react-leaflet'
+import { Marker, MapContainer, TileLayer, GeoJSON, ScaleControl, Rectangle, Pane, Polyline } from 'react-leaflet'
+import { divIcon } from 'leaflet'
 import { FitToRegion } from './FitToRegion'
 import { RegionsLayer } from './RegionsLayer'
 import { BBoxDrawer, type BBox } from './BBoxDrawer'
@@ -38,6 +39,7 @@ type MapViewProps = {
     graph?: LogisticsGraph | null
     nodes?: LogisticsNode[]
     edges?: LogisticsEdge[]
+    endpoints?: (LogisticsNode | undefined)[]
     routeFitKey?: number
     routeEdges?: LogisticsEdge[]
     routePicking?: RouteEndpoint | null
@@ -48,6 +50,13 @@ type MapViewProps = {
     focusPoint?: Coordinates | null
 }
 
+const endpointIcons = ['А', 'Б'].map((letter, i) => divIcon({
+    className: i === 0 ? 'route-endpoint' : 'route-endpoint destination',
+    html: letter,
+    iconSize: [26, 26],
+    iconAnchor: [i === 0 ? 26 : 0, 26],
+}))
+
 const DEFAULT_CENTER: [number, number] = [61, 90]
 const DEFAULT_ZOOM = 3
 
@@ -57,6 +66,7 @@ export function MapView({
     graph,
     nodes = [],
     edges = [],
+    endpoints,
     routeFitKey,
     routeEdges = [],
     routePicking = null,
@@ -135,6 +145,10 @@ export function MapView({
             </Pane>
 
 
+            {endpoints?.map((node, index) => node && (
+                <Marker key={index} icon={endpointIcons[index]} interactive={false} keyboard={false}
+                    position={[node.coordinates.latitude, node.coordinates.longitude]} />
+            ))}
             {regions.map((r) => (
                 <GeoJSON
                     key={`${r.id}-${graph ? 'built' : 'draft'}`}
