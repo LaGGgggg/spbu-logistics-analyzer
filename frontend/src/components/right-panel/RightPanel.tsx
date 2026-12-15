@@ -4,7 +4,7 @@ import { NodePanel } from "./NodePanel";
 import { MetricsPanel } from "./MetricsPanel";
 import type { LogisticsGraph } from "@/api/types";
 import { RoutePanel, type RoutePanelProps } from './RoutePanel'
-import { Milestone } from 'lucide-react'
+import { Milestone, Waypoints } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { RouteEndpoint } from '@/lib/routePlanner'
 import type { RegionConnection } from '@/lib/regionConnections'
@@ -28,6 +28,7 @@ type RightPanelProps = {
     selectedNodeId: string | null;
     onSelectNode: (id: string) => void;
     planner: Omit<RoutePanelProps, 'graph' | 'scenario'>
+    onCompare: () => void
     onOpenAnalysis: () => void
     onBuildGraph: () => void
     onUseNodeForRoute: (endpoint: RouteEndpoint, id: string) => void
@@ -44,6 +45,7 @@ export function RightPanel({
     selectedNodeId,
     onSelectNode,
     planner,
+    onCompare,
     onOpenAnalysis,
     onBuildGraph,
     onUseNodeForRoute,
@@ -58,8 +60,13 @@ export function RightPanel({
         <div className="p-4">
             <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : tabs.length} value={activeTab} onChange={onTabChange} />
 
+            {activeTab === 'connections' && connections.length > 0 && (
+                <Button className="mt-3 h-10 w-full" disabled={planner.disabled} onClick={onCompare}>
+                    <Waypoints data-icon="inline-start" /> Сравнить связи на карте
+                </Button>
+            )}
             {graph && (
-                <Button className="mt-3 h-9 w-full" disabled={planner.disabled} onClick={onOpenAnalysis}>
+                <Button variant={activeTab === 'connections' ? 'outline' : 'default'} className="mt-3 h-9 w-full" disabled={planner.disabled} onClick={onOpenAnalysis}>
                     <Milestone data-icon="inline-start" /> Анализ маршрута
                 </Button>
             )}
