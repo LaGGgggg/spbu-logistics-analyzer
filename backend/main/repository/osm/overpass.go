@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/service/logistics_service"
@@ -50,13 +51,13 @@ func areaQuery(b logistics.Bounds) string {
 		riverOrCanal + `["boat"="yes"]`,
 		riverOrCanal + `["motorboat"="yes"]`,
 	}
-	q := "[out:xml][timeout:180];("
+	q := "[out:xml][timeout:12];("
 
 	for _, selector := range selectors {
 		q += selector + bbox + ";"
 	}
 
-	return q + ");(._;>>;);out body;"
+	return q + ");(._;>>;);out body qt;"
 }
 
 func (s Source) downloadArea(ctx context.Context, region logistics.Region) (string, error) {
@@ -75,8 +76,8 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 	}
 
 	query := areaQuery(bufferedBounds(region.Bounds, max(s.Catalog.Policy.MaximumSnapKM, s.Catalog.Policy.MaximumWaterSnapKM)))
-	checksum := sha256.Sum256([]byte(query))
-	path := filepath.Join(s.Catalog.CacheDirectory, fmt.Sprintf("%s-%x.osm", region.ID, checksum[:8]))
+	checksum := sha256.Sum256([]byte(s.Catalog.OverpassURL + "\n" + query))
+	path := filepath.Join(s.Catalog.CacheDirectory, fmt.Sprintf("area-%x.osm", checksum[:16]))
 	lock, _ := downloads.LoadOrStore(path, make(chan struct{}, 1))
 	semaphore := lock.(chan struct{})
 
@@ -96,6 +97,8 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 		return "", err
 	}
 
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
 	form := url.Values{"data": {query}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.Catalog.OverpassURL, strings.NewReader(form.Encode()))
 

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/repository/osm"
@@ -113,7 +114,8 @@ func TestOverpassLoadsArbitraryAreaAndCachesXML(t *testing.T) {
 		}
 	}
 
-	if calls.Load() != 2 {
+	// Different selections asking for the same extract share the raw response.
+	if calls.Load() != 1 {
 		t.Fatalf("requests=%d", calls.Load())
 	}
 }
@@ -163,5 +165,49 @@ func TestChangedAreaSourceIsNotUsedSilently(t *testing.T) {
 
 	if _, err := s.Load(context.Background(), region); err == nil || !strings.Contains(err.Error(), "configuration changed") {
 		t.Fatalf("changed source accepted: %v", err)
+	}
+}
+
+func TestSelectionSplitsRemoteAreasAndKeepsLocalInputs(t *testing.T) {
+	var calls atomic.Int32
+	both := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.FormValue("data")
+		if !strings.Contains(q, "(10,10,11,11)") && !strings.Contains(q, "(50,100,51,101)") {
+			t.Errorf("unexpected query: %s", q)
+		}
+		if calls.Add(1) == 2 {
+			close(both)
+		}
+		select {
+		case <-both:
+		case <-r.Context().Done():
+			return
+		}
+		_, _ = w.Write([]byte(`<osm version="0.6"><node id="123456" lat="10" lon="10"><tag k="railway" v="station"/></node></osm>`))
+	}))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	local := logistics.Bounds{West: 29, South: 59, East: 31, North: 61}
+	parts := []logistics.RegionExtent{
+		{ID: "local", Bounds: local},
+		{ID: "west", Bounds: logistics.Bounds{West: 10, South: 10, East: 11, North: 11}},
+		{ID: "east", Bounds: logistics.Bounds{West: 100, South: 50, East: 101, North: 51}},
+	}
+	s := osmdata.Source{Catalog: osmdata.Catalog{OverpassURL: server.URL, CacheDirectory: t.TempDir(), MaximumObjects: 1000,
+		Regions: map[string]osmdata.Files{"local": {Bounds: &local, OSM: testutil.FixturePath(t, "freight.osm")}},
+	}}
+	bounds := logistics.Bounds{West: 10, South: 10, East: 101, North: 61}
+	source, err := s.ResolveRegions(ctx, bounds, parts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := s.Load(ctx, logistics.Region{ID: "regions-test", SourceID: source.ID, SourceVersion: source.Version, Bounds: bounds, Regions: parts})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls.Load() != 2 || len(data.Features) != 5 || len(data.Tracks) != 1 {
+		t.Fatalf("requests=%d features=%d tracks=%d", calls.Load(), len(data.Features), len(data.Tracks))
 	}
 }

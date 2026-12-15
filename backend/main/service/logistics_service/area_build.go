@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Service) RequestAreaBuild(ctx context.Context, bounds logistics.Bounds, optimization *int) (BuildResult, error) {
-	region, err := s.areaRegion(ctx, bounds, optimization)
+	region, err := s.areaRegion(ctx, bounds, optimization, nil)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -25,7 +25,7 @@ func (s *Service) requestGeneratedBuild(ctx context.Context, region logistics.Re
 	return result, err
 }
 
-func (s *Service) areaRegion(ctx context.Context, bounds logistics.Bounds, optimization *int) (logistics.Region, error) {
+func (s *Service) areaRegion(ctx context.Context, bounds logistics.Bounds, optimization *int, regions []logistics.RegionExtent) (logistics.Region, error) {
 
 	if err := bounds.Validate(); err != nil {
 		return logistics.Region{}, fmt.Errorf("%w: %v", ErrInvalidInput, err)
@@ -39,7 +39,15 @@ func (s *Service) areaRegion(ctx context.Context, bounds logistics.Bounds, optim
 		return logistics.Region{}, ErrAreaUnavailable
 	}
 
-	source, err := s.areas.ResolveArea(ctx, bounds)
+	var source AreaSource
+	var err error
+	if resolver, ok := s.areas.(interface {
+		ResolveRegions(context.Context, logistics.Bounds, []logistics.RegionExtent) (AreaSource, error)
+	}); ok && len(regions) > 1 {
+		source, err = resolver.ResolveRegions(ctx, bounds, regions)
+	} else {
+		source, err = s.areas.ResolveArea(ctx, bounds)
+	}
 
 	if err != nil {
 		return logistics.Region{}, err

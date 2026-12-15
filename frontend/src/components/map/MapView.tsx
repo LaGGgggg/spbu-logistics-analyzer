@@ -20,6 +20,7 @@ import type { RouteEndpoint } from '@/lib/routePlanner'
 
 
 export type MapRegion = {
+    buildId?: string,
     id: string,
     name: string,
     geometry: GeoJsonObject

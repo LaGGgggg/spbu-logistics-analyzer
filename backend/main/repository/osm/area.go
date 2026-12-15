@@ -12,9 +12,19 @@ import (
 )
 
 const overpassSource = "@overpass"
+const partsSource = "@parts"
+
+func (s Source) MapRegion(id string) (logistics.Region, bool) {
+	region, ok := s.Catalog.outlines[id]
+	return region, ok
+}
 
 func (s Source) ResolveArea(ctx context.Context, b logistics.Bounds) (logistics_service.AreaSource, error) {
 
+	return s.ResolveRegions(ctx, b, nil)
+}
+
+func (s Source) ResolveRegions(ctx context.Context, b logistics.Bounds, regions []logistics.RegionExtent) (logistics_service.AreaSource, error) {
 	if err := ctx.Err(); err != nil {
 		return logistics_service.AreaSource{}, err
 	}
@@ -26,7 +36,10 @@ func (s Source) ResolveArea(ctx context.Context, b logistics.Bounds) (logistics_
 	keys := []string{}
 
 	for id, f := range s.Catalog.Regions {
-		if f.RailOnly && (f.Bounds == nil || *f.Bounds != b) {
+		if f.Interregional && len(regions) < 2 {
+			continue
+		}
+		if f.RailOnly && (len(regions) > 1 || f.Bounds == nil || *f.Bounds != b) {
 			continue
 		}
 		if f.Bounds != nil && f.Bounds.West <= b.West && f.Bounds.East >= b.East && f.Bounds.South <= b.South && f.Bounds.North >= b.North {
@@ -48,6 +61,17 @@ func (s Source) ResolveArea(ctx context.Context, b logistics.Bounds) (logistics_
 
 	if len(keys) > 0 {
 		id = keys[0]
+	} else if len(regions) > 1 {
+		parts := make([]logistics_service.AreaSource, 0, len(regions))
+		for _, r := range regions {
+			part, err := s.ResolveArea(ctx, r.Bounds)
+			if err != nil {
+				return logistics_service.AreaSource{}, err
+			}
+			parts = append(parts, part)
+		}
+		version, _ := json.Marshal(parts)
+		return logistics_service.AreaSource{ID: partsSource, Version: fmt.Sprintf("%x", sha256.Sum256(version))}, nil
 	} else if s.Catalog.OverpassURL == "" {
 		return logistics_service.AreaSource{}, logistics_service.ErrAreaUnavailable
 	}

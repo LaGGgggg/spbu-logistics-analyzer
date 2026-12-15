@@ -216,7 +216,7 @@ func (n network) partition(ctx context.Context, anchors map[int][]int) ([]int, e
 		}
 		visited[cur.id] = true
 		for _, a := range n.arcs[cur.id] {
-			if visited[a.to] {
+			if a.blocked || visited[a.to] {
 				continue
 			}
 			d := cur.distance + a.distance

@@ -2,8 +2,10 @@ package graph_build_service_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
@@ -213,5 +215,78 @@ func TestMapRailRegionsWithoutNetwork(t *testing.T) {
 	}
 	if count == 0 {
 		t.Fatal("missing regional rail inputs")
+	}
+}
+
+func TestInterregionalColdBuild(t *testing.T) {
+	source := offlineSource(t)
+	// The envelope of all map selections must have a transit source even
+	// with networking disabled. Individual rectangles still resolve normally.
+	var all []logistics.RegionExtent
+	for i := 1; i <= 86; i++ {
+		r, ok := source.MapRegion(fmt.Sprintf("map-%d", i))
+		if !ok {
+			t.Fatalf("missing outline %d", i)
+		}
+		all = append(all, logistics.RegionExtent{ID: r.ID, Name: r.Name, Bounds: r.Bounds, Geometry: r.Geometry})
+	}
+	whole := logistics.Bounds{West: 19, South: 41, East: 180, North: 83}
+	if resolved, err := source.ResolveRegions(t.Context(), whole, all); err != nil || resolved.ID != "interregional" {
+		t.Fatalf("source=%v err=%v", resolved, err)
+	}
+	if _, err := source.ResolveArea(t.Context(), whole); err == nil {
+		t.Fatal("overview used for arbitrary rectangle")
+	}
+
+	t.Setenv("REGIONS_FILE", filepath.Join(testutil.FixtureDir(t), "../../main/configs/regions.json"))
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bounds := logistics.Bounds{West: 27.31, South: 51, East: 114, North: 82}
+	r := logistics.Region{ID: "regions-test", Name: "Псковская область и Красноярский край", Bounds: bounds}
+	for _, preset := range cfg.Regions {
+		if preset.ID == "pskov" || preset.ID == "krasnoyarsk-krai" {
+			r.Regions = append(r.Regions, logistics.RegionExtent{ID: preset.ID, Name: preset.Name, Bounds: preset.Bounds, Geometry: preset.Geometry})
+		}
+	}
+	resolved, err := source.ResolveRegions(t.Context(), bounds, r.Regions)
+	if err != nil || resolved.ID != "interregional" {
+		t.Fatalf("source=%v err=%v", resolved, err)
+	}
+	r.SourceID, r.SourceVersion = resolved.ID, resolved.Version
+	builder := graph_build_service.Service{Policy: source.Catalog.Policy, Source: source}
+	g, err := builder.Build(t.Context(), r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := map[string][]string{}
+	for _, e := range g.Edges {
+		if e.Mode == logistics.TransportRail {
+			links[e.FromNodeID] = append(links[e.FromNodeID], e.ToNodeID)
+		}
+	}
+	for _, from := range r.Regions {
+		queue := []string{}
+		reached := map[string]bool{}
+		for _, n := range g.Nodes {
+			if slices.Contains(n.RegionIDs, from.ID) {
+				queue = append(queue, n.ID)
+			}
+		}
+		for len(queue) > 0 {
+			id := queue[0]
+			queue = queue[1:]
+			if reached[id] {
+				continue
+			}
+			reached[id] = true
+			queue = append(queue, links[id]...)
+		}
+		if !slices.ContainsFunc(g.Nodes, func(n logistics.LogisticsNode) bool {
+			return reached[n.ID] && len(n.RegionIDs) > 0 && !slices.Contains(n.RegionIDs, from.ID)
+		}) {
+			t.Errorf("no railway transit from %s", from.ID)
+		}
 	}
 }

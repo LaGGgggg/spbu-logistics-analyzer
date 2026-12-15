@@ -72,6 +72,7 @@ export function RegionsLayer({ active, hoverFill = true, lockedIds = NO_LOCKED, 
                         const area = normalizeArea(feature.geometry as GeoPolygon | MultiPolygon)
                         onSelectRef.current({
                             id: Number(feature.id ?? props.id ?? Math.random() * 1e9),
+                            buildId: `map-${feature.id}`,
                             name,
                             bounds: area.bounds,
                             geometry: area.geometry,

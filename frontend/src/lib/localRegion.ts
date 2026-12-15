@@ -1,4 +1,4 @@
-import type { RegionPreset } from '@/api/types'
+import type { Bounds, RegionPreset } from '@/api/types'
 import type { Place } from '@/api/geocode'
 
 const aliases: Record<string, string[]> = {
@@ -16,5 +16,12 @@ export function localRegion(query: string, presets: RegionPreset[]): Place | und
     const key = normalize(query)
     const region = presets.find(({ id, name }) =>
         normalize(name) === key || aliases[id]?.includes(key))
-    if (region?.geometry) return { ...region, geometry: region.geometry }
+    if (region?.geometry) return { ...region, buildId: region.id, geometry: region.geometry }
+}
+
+// Map IDs belong to the bundled outlines. A geocoder's place_id is unrelated.
+export function buildSelection(regions: { buildId?: string }[], bounds: Bounds) {
+    const ids = regions.flatMap(r => r.buildId ? [r.buildId] : [])
+    if (ids.length > 1 && ids.length === regions.length) return { region_ids: ids }
+    return { bounds }
 }
