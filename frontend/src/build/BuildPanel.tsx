@@ -6,7 +6,7 @@ import type { BBox } from "@/components/map/BBoxDrawer";
 import type { MapRegion } from "@/components/map/MapView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowDownUp, ArrowRight, ClipboardList, Loader2, MapPin, MousePointerSquareDashed, Network, Route, Search, X } from "lucide-react"
+import { ArrowDownUp, ArrowRight, ClipboardList, Loader2, MapPin, MapPinned, MousePointerSquareDashed, Network, Route, Search, X } from "lucide-react"
 import { starterScenarios, type StarterScenario } from '@/lib/starterScenarios'
 
 const KM_PER_DEGREE = 111.32
@@ -47,6 +47,7 @@ type BuildPanelProps = {
     optimization: number
     optimizationStale: boolean
     onOptimizationChange: (value: number) => void
+    onPickRegions: () => void
     onToggleDraw: () => void
     onClearBBox: () => void
     onBuild: () => void
@@ -58,7 +59,7 @@ type BuildPanelProps = {
     starterId?: StarterScenario['id']
     onOpenStarter?: (scenario: StarterScenario) => void
 }
-export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace, presets, selectedPresetIds, onTogglePreset, starterId, onOpenStarter }: BuildPanelProps) {
+export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode, building, error, optimization, optimizationStale, onOptimizationChange, onPickRegions, onToggleDraw, onClearBBox, onBuild, onCancelBuild, onSelectPlace, presets, selectedPresetIds, onTogglePreset, starterId, onOpenStarter }: BuildPanelProps) {
     const [query, setQuery] = useState('')
     const [places, setPlaces] = useState<Place[]>([])
     const [searching, setSearching] = useState(false)
@@ -127,6 +128,10 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
 
             <div className="flex flex-col p-4 gap-4">
                 <div className="flex flex-col gap-2">
+                    <Button className="h-10" variant={bbox ? 'outline' : 'default'} disabled={building || drawMode} onClick={onPickRegions}>
+                        <MapPinned data-icon="inline-start" />
+                        Выбрать регионы на карте
+                    </Button>
                     <details className="rounded-md border px-3 py-2 text-sm">
                         <summary className="cursor-pointer font-medium">Готовые регионы</summary>
                         <fieldset className="mt-2 flex flex-col gap-2" disabled={building || drawMode} aria-label="Готовые регионы">
@@ -175,15 +180,12 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
                     <Button
                         variant={drawMode ? "default" : "secondary"}
                         className="h-10"
+                        disabled={building}
                         onClick={onToggleDraw}
                     >
                         <MousePointerSquareDashed data-icon="inline-start" />
-                        {drawMode ? 'Отменить выделение' : 'Выделить на карте'}
+                        {drawMode ? 'Отменить выделение' : 'Выделить прямоугольник'}
                     </Button>
-
-                    <p className="text-xs text-muted-foreground">
-                        Ctrl + щелчок по региону на карте добавляет его к выбранным.
-                    </p>
 
                     {bbox && (
                         <div className="flex flex-col gap-3 pt-2">

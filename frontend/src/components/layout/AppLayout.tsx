@@ -23,6 +23,7 @@ type Props = {
     activeTool: WorkspaceTool | null
     hasGraph: boolean
     hasConnections: boolean
+    pickingRegions: boolean
     canRoute: boolean
     onToolSelect: (tool: WorkspaceTool) => void
     onRightOpenChange: (open: boolean) => void
@@ -31,7 +32,7 @@ type Props = {
 
 export function AppLayout({
     header, build, layers, right, leftPanel, rightOpen, activeTool,
-    hasGraph, hasConnections, canRoute, onToolSelect, onRightOpenChange, children,
+    hasGraph, hasConnections, pickingRegions, canRoute, onToolSelect, onRightOpenChange, children,
 }: Props) {
     return (
         <div className="workspace-shell">
@@ -76,7 +77,7 @@ export function AppLayout({
                         title={rightOpen ? 'Скрыть правую панель' : 'Открыть правую панель'}
                         aria-expanded={rightOpen}
                         aria-controls="workspace-result"
-                        className="workspace-inspector-toggle"
+                        className={pickingRegions ? 'hidden' : 'workspace-inspector-toggle'}
                     >
                         {rightOpen ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
                     </button>
