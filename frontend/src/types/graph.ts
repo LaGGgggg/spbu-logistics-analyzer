@@ -51,6 +51,7 @@ export interface LogisticsGraph {
   id: string;
   region_id: string;
   bounds?: Bounds;
+  regions?: Region[];
   nodes: LogisticsNode[];
   edges: LogisticsEdge[];
   coverage?: Coverage;
@@ -69,7 +70,10 @@ export interface BuildResult {
   graph_id?: string;
   region?: Region;
 }
-export type BuildRequest = { region_id: string } | { bounds: Bounds };
+export type BuildRequest =
+  | { region_id: string }
+  | { region_ids: string[] }
+  | { bounds: Bounds };
 export const modeNames: Record<TransportMode, string> = {
   rail: "Железная дорога",
   road: "Автодороги",

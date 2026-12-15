@@ -10,7 +10,7 @@ import (
 
 func (p *Repository) Regions(ctx context.Context) ([]logistics.Region, error) {
 
-	rows, err := p.pool.Query(ctx, "SELECT payload FROM regions WHERE coalesce(payload->>'source_id','')='' ORDER BY id")
+	rows, err := p.pool.Query(ctx, "SELECT payload FROM regions WHERE coalesce(payload->>'source_version','')='' ORDER BY id")
 
 	if err != nil {
 		return nil, err

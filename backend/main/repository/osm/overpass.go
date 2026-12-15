@@ -41,7 +41,8 @@ func (s Source) downloadArea(ctx context.Context, region logistics.Region) (stri
 		return "", err
 	}
 
-	if !strings.HasPrefix(region.ID, "area-") || strings.ContainsAny(region.ID, `/\`) {
+	generated := strings.HasPrefix(region.ID, "area-") || strings.HasPrefix(region.ID, "regions-")
+	if !generated || strings.ContainsAny(region.ID, `/\`) {
 		return "", fmt.Errorf("invalid generated area identity")
 	}
 

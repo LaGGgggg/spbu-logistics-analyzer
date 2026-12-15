@@ -3,5 +3,17 @@
     "id": "spb-leningrad",
     "name": "Санкт-Петербург и Ленинградская область",
     "bounds": {"west": 27.4, "south": 58.4, "east": 35.7, "north": 61.4}
+  },
+  {
+    "id": "pskov",
+    "name": "Псковская область",
+    "source_id": "northwestern",
+    "bounds": {"west": 27.31, "south": 55.58, "east": 31.52, "north": 59.03}
+  },
+  {
+    "id": "novgorod",
+    "name": "Новгородская область",
+    "source_id": "northwestern",
+    "bounds": {"west": 29.61, "south": 56.90, "east": 36.24, "north": 59.44}
   }
 ]

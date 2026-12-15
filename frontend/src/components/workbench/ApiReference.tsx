@@ -41,7 +41,7 @@ const endpoints = [
   {
     method: "POST",
     path: "/api/graphs",
-    description: "Поставить задание или получить готовый граф",
+    description: "Построить граф одного региона, нескольких регионов или области",
     response: "200 / 202",
     action: "build",
   },

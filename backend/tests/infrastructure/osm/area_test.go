@@ -81,21 +81,23 @@ func TestOverpassLoadsArbitraryAreaAndCachesXML(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	region := logistics.Region{ID: "area-test", SourceID: selected.ID, SourceVersion: selected.Version, Name: "User input", Bounds: bounds}
+	for _, id := range []string{"area-test", "regions-test"} {
+		region := logistics.Region{ID: id, SourceID: selected.ID, SourceVersion: selected.Version, Name: "User input", Bounds: bounds}
 
-	for range 2 {
-		dataset, err := s.Load(context.Background(), region)
+		for range 2 {
+			dataset, err := s.Load(context.Background(), region)
 
-		if err != nil {
-			t.Fatal(err)
-		}
+			if err != nil {
+				t.Fatal(err)
+			}
 
-		if len(dataset.Tracks) != 1 || len(dataset.Features) != 4 {
-			t.Fatalf("dataset=%+v", dataset)
+			if len(dataset.Tracks) != 1 || len(dataset.Features) != 4 {
+				t.Fatalf("dataset=%+v", dataset)
+			}
 		}
 	}
 
-	if calls.Load() != 1 {
+	if calls.Load() != 2 {
 		t.Fatalf("requests=%d", calls.Load())
 	}
 }
