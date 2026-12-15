@@ -4,6 +4,8 @@
 
 Проект выполняется в рамках практики СПбГУ.
 
+**Разработчикам** — [документация проекта](docs/README.md) с примерами API, схемами и инструкциями по запуску.
+
 ## Для кого и зачем
 
 «Магистраль» помогает транспортным логистам грузоотправителей и экспедиторских
@@ -126,8 +128,8 @@ npm run dev
 **Проверки**
 
 ```bash
-cd backend/main && make check
-cd frontend && npm run lint && npm run build
+(cd backend/main && make check)
+(cd frontend && npm run lint && npm run build)
 ```
 
 ## Структура репозитория
