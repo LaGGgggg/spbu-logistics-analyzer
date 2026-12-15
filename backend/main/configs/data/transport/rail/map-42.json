@@ -1,0 +1,11 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "1122415810"}], "name": "Харп-Северное Сияние", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 289800)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1555573395"}], "name": "Обская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 289707)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1859384898"}], "name": "Пангоды", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 798804)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2078418122"}], "name": "Коротчаево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 799101)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2083285667"}], "name": "Ноябрьск 1", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 798306)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2085700616"}], "name": "Новый Уренгой", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 799402)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "7276260957"}], "name": "Лабытнанги", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 289904)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8764320931"}], "name": "Фарафонтьевская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 799309)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8773334948"}], "name": "Сывдарма", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 799008)"}
+]

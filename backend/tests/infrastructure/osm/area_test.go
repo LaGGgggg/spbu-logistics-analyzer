@@ -49,6 +49,7 @@ func TestOverpassLoadsArbitraryAreaAndCachesXML(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	fixture = []byte(strings.Replace(string(fixture), "<node id=", `<note>OpenStreetMap contributors</note><meta osm_base="2026-12-14T19:57:39Z"/><node id=`, 1))
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
@@ -136,8 +137,8 @@ func TestOverpassRuntimeErrorIsNotCached(t *testing.T) {
 
 	_, err = s.Load(context.Background(), logistics.Region{ID: "area-test", SourceID: selected.ID, SourceVersion: selected.Version, Bounds: bounds})
 
-	if err == nil {
-		t.Fatal("runtime error accepted")
+	if !errors.Is(err, logistics_service.ErrOverpassUnavailable) {
+		t.Fatalf("unexpected Overpass error: %v", err)
 	}
 
 	entries, err := os.ReadDir(cache)

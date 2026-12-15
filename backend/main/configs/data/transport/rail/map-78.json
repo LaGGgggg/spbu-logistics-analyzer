@@ -1,0 +1,22 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "255595272"}], "name": "Сандарово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 181206)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "292789222"}], "name": "Варшавская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 193400)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "311605855"}], "name": "Бирюлёво-Товарная", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 193307)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "375896139"}], "name": "Кунцево II", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 181808)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "473887668"}], "name": "Москва-Пассажирская-Ярославская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 195506)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "690549778"}], "name": "Подмосковная", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 196305)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "935910835"}], "name": "Кресты", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 181403)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1062480585"}], "name": "Новопролетарская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 199801)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1985948187"}], "name": "Лосиноостровская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 195406)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1988800418"}], "name": "Люблино-Сортировочное", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 190008)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1990632047"}], "name": "Щербинка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 191104)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1991442444"}], "name": "Селятино", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 181102)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1994411890"}], "name": "Бескудниково", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 195800)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1994527059"}], "name": "Красный Строитель", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 191405)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2000351183"}], "name": "Подольск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 190900)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2001755305"}], "name": "Тушинская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 196409)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2261673394"}], "name": "Реутов", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 230101)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3160952315"}], "name": "Чертаново", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 193203)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "6453276366"}], "name": "Очаково I", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 180203)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8204060757"}], "name": "Аэропорт", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 180701)"}
+]

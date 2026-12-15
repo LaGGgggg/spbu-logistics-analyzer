@@ -1,0 +1,12 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "178969445"}], "name": "Копылово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 874603)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "178972795"}], "name": "Куендат", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 875201)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "205265428"}], "name": "Сахалинка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 875305)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "205347272"}], "name": "Балагачево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 875409)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "205376740"}], "name": "Белый Яр", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 875803)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "277761124"}], "name": "Богашево", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 873808)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1266344809"}], "name": "Санджик", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 875709)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1446791806"}], "name": "Сайга", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 875606)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4796174202"}], "name": "Томск II", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 874001)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "7170257160"}], "name": "Томск I", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 873901)"}
+]

@@ -26,6 +26,9 @@ func (s Source) ResolveArea(ctx context.Context, b logistics.Bounds) (logistics_
 	keys := []string{}
 
 	for id, f := range s.Catalog.Regions {
+		if f.RailOnly && (f.Bounds == nil || *f.Bounds != b) {
+			continue
+		}
 		if f.Bounds != nil && f.Bounds.West <= b.West && f.Bounds.East >= b.East && f.Bounds.South <= b.South && f.Bounds.North >= b.North {
 			keys = append(keys, id)
 		}

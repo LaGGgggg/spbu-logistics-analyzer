@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { localRegion } from '@/lib/localRegion'
 import { searchPlaces, type Place } from "@/api/geocode";
 import type { RegionPreset } from '@/api/types'
 import type { BBox } from "@/components/map/BBoxDrawer";
@@ -73,7 +74,8 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
         setPlaces([])
 
         try {
-            const found = await searchPlaces(clean)
+            const preset = localRegion(clean, presets ?? [])
+            const found = preset ? [preset] : await searchPlaces(clean)
             setPlaces(found)
             if (found.length === 0) setSearchError('Ничего не найдено')
         } catch (e) {
@@ -273,7 +275,7 @@ export function BuildPanel({ bbox, regionName, regions, onRemoveRegion, drawMode
 
                 {building && (
                     <p className="text-xs text-muted-foreground" role="status">
-                        Загрузка данных для больших территорий может занять несколько минут.
+                        Строим сеть и рассчитываем связи. Для территорий вне локальных данных потребуется ответ Overpass.
                     </p>
                 )}
 

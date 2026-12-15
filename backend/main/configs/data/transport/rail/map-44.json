@@ -1,0 +1,7 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "280080088"}], "name": "Томмот", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 914209)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "1626385370"}], "name": "Нерюнгри-Грузовая", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 911605)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4528163576"}], "name": "Нерюнгри-Пассажирская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 911501)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4795506483"}], "name": "Золотинка", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 911304)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4795506485"}], "name": "Нагорная-Якутская", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 911200)"}
+]

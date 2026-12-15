@@ -1,0 +1,21 @@
+[
+  {"external_ids": [{"namespace": "osm_node", "value": "330282528"}], "name": "Кушья", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 277305)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "330282710"}], "name": "Пастухово", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 277108)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "330283910"}], "name": "Люкшудья", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 276904)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "609824689"}], "name": "Ува 1", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 276406)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "667934492"}], "name": "Армязь", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 256506)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "903982129"}], "name": "Пибаньшур", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 275901)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "903982135"}], "name": "Воткинск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 255804)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "903982170"}], "name": "Чур", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 277004)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "919813414"}], "name": "Ужуиха", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 256604)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "924799196"}], "name": "Пычас", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 254708)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "927278372"}], "name": "Алнаши", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 255109)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "2569650131"}], "name": "Игра", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 277409)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "3916950197"}], "name": "Вожой", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 255607)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4012096372"}], "name": "Балезино́", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 275808)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4012096375"}], "name": "Глазов", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 275704)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4012096378"}], "name": "Кез", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 761903)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4012096385"}], "name": "Яр", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 274307)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "4795178531"}], "name": "Можга", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 254604)"},
+  {"external_ids": [{"namespace": "osm_node", "value": "8242891692"}], "name": "Ижевск", "modes": ["rail"], "cargo": true, "source": "https://www.sovetgt.org/index.php?link=65 (ЕСР 255409)"}
+]

@@ -7,15 +7,57 @@ import (
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
 )
 
-type spatialPoint struct {
-	id  string
-	xyz [3]float64
+// Index the small set of facilities, then stream network points past them.
+// Only compare points within the latitude/longitude window of the snap radius.
+type attachment struct {
+	node         int
+	coordinate   logistics.Coordinates
+	maxLongitude float64
+	best         float64
+	point        string
 }
 
-type spatialIndex struct {
-	point       spatialPoint
-	axis        int
-	left, right *spatialIndex
+type snapIndex struct {
+	rows        map[int][]int
+	attachments []attachment
+}
+
+func newSnapIndex(nodes []logistics.LogisticsNode, mode logistics.TransportMode, maxKM float64) snapIndex {
+	index := snapIndex{rows: make(map[int][]int)}
+	latitude := maxKM / 6371.0088 * 180 / math.Pi
+	for i, node := range nodes {
+		if !slices.Contains(node.Modes, mode) {
+			continue
+		}
+		c := node.Coordinates
+		maxLon := 180.0
+		if pole := math.Abs(c.Latitude) + latitude; pole < 90 {
+			maxLon = latitude / math.Cos(pole*math.Pi/180)
+		}
+		for row := latitudeRow(c.Latitude - latitude); row <= latitudeRow(c.Latitude+latitude); row++ {
+			index.rows[row] = append(index.rows[row], len(index.attachments))
+		}
+		index.attachments = append(index.attachments, attachment{node: i, coordinate: c, maxLongitude: maxLon, best: maxKM})
+	}
+	return index
+}
+
+func latitudeRow(lat float64) int {
+	return int(math.Floor(lat * 100))
+}
+
+func (s snapIndex) consider(id string, coordinate logistics.Coordinates) {
+	for _, i := range s.rows[latitudeRow(coordinate.Latitude)] {
+		a := &s.attachments[i]
+		delta := math.Abs(coordinate.Longitude - a.coordinate.Longitude)
+		if min(delta, 360-delta) > a.maxLongitude {
+			continue
+		}
+		d := distance(coordinate, a.coordinate)
+		if d < a.best || d == a.best && (a.point == "" || id < a.point) {
+			a.point, a.best = id, d
+		}
+	}
 }
 
 func xyz(c logistics.Coordinates) [3]float64 {
@@ -23,77 +65,4 @@ func xyz(c logistics.Coordinates) [3]float64 {
 	lat, lon := c.Latitude*math.Pi/180, c.Longitude*math.Pi/180
 
 	return [3]float64{math.Cos(lat) * math.Cos(lon), math.Cos(lat) * math.Sin(lon), math.Sin(lat)}
-}
-
-func newSpatialIndex(points []spatialPoint, depth int) *spatialIndex {
-
-	if len(points) == 0 {
-		return nil
-	}
-
-	axis := depth % 3
-	slices.SortFunc(points, func(a, b spatialPoint) int {
-		if a.xyz[axis] < b.xyz[axis] {
-			return -1
-		}
-
-		if a.xyz[axis] > b.xyz[axis] {
-			return 1
-		}
-
-		if a.id < b.id {
-			return -1
-		}
-
-		if a.id > b.id {
-			return 1
-		}
-
-		return 0
-	})
-	mid := len(points) / 2
-
-	return &spatialIndex{point: points[mid], axis: axis, left: newSpatialIndex(points[:mid], depth+1), right: newSpatialIndex(points[mid+1:], depth+1)}
-}
-
-func (index *spatialIndex) nearest(c logistics.Coordinates, maxKM float64) string {
-
-	target := xyz(c)
-	best := ""
-	chord := 2 * math.Sin(maxKM/(2*6371.0088))
-	bestSquared := chord * chord
-	var visit func(*spatialIndex)
-	visit = func(n *spatialIndex) {
-		if n == nil {
-			return
-		}
-
-		squared := 0.0
-
-		for axis := range 3 {
-			delta := n.point.xyz[axis] - target[axis]
-			squared += delta * delta
-		}
-
-		if squared < bestSquared || (squared == bestSquared && (best == "" || n.point.id < best)) {
-			bestSquared = squared
-			best = n.point.id
-		}
-
-		delta := target[n.axis] - n.point.xyz[n.axis]
-		near, far := n.left, n.right
-
-		if delta > 0 {
-			near, far = far, near
-		}
-
-		visit(near)
-
-		if delta*delta <= bestSquared {
-			visit(far)
-		}
-	}
-	visit(index)
-
-	return best
 }

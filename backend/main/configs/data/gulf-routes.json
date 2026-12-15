@@ -1,0 +1,99 @@
+[
+  {
+    "id": "osm-derived:590887405+589972668+590202101",
+    "mode": "sea",
+    "one_way": false,
+    "points": [
+      {"id": "gulf:30.2346348:59.9116026", "coordinates": {"longitude": 30.2346348, "latitude": 59.9116026}},
+      {"id": "gulf:30.2320073:59.9092185", "coordinates": {"longitude": 30.2320073, "latitude": 59.9092185}},
+      {"id": "gulf:30.2154389:59.8967606", "coordinates": {"longitude": 30.2154389, "latitude": 59.8967606}},
+      {"id": "gulf:30.2070154:59.8908889", "coordinates": {"longitude": 30.2070154, "latitude": 59.8908889}},
+      {"id": "gulf:30.2034740:59.8894085", "coordinates": {"longitude": 30.203474, "latitude": 59.8894085}},
+      {"id": "gulf:30.1939522:59.8873336", "coordinates": {"longitude": 30.1939522, "latitude": 59.8873336}},
+      {"id": "gulf:30.1827426:59.8860502", "coordinates": {"longitude": 30.1827426, "latitude": 59.8860502}},
+      {"id": "gulf:30.1743167:59.8863833", "coordinates": {"longitude": 30.1743167, "latitude": 59.8863833}},
+      {"id": "gulf:30.1533857:59.8906114", "coordinates": {"longitude": 30.1533857, "latitude": 59.8906114}},
+      {"id": "gulf:30.0929227:59.9028220", "coordinates": {"longitude": 30.0929227, "latitude": 59.902822}},
+      {"id": "gulf:30.0572630:59.9100229", "coordinates": {"longitude": 30.057263, "latitude": 59.9100229}},
+      {"id": "gulf:30.0111146:59.9193395", "coordinates": {"longitude": 30.0111146, "latitude": 59.9193395}},
+      {"id": "gulf:30.0046596:59.9206425", "coordinates": {"longitude": 30.0046596, "latitude": 59.9206425}},
+      {"id": "gulf:29.9179542:59.9381396", "coordinates": {"longitude": 29.9179542, "latitude": 59.9381396}},
+      {"id": "gulf:29.9018656:59.9413847", "coordinates": {"longitude": 29.9018656, "latitude": 59.9413847}},
+      {"id": "gulf:29.8768532:59.9464600", "coordinates": {"longitude": 29.8768532, "latitude": 59.94646}},
+      {"id": "gulf:29.8140500:59.9592000", "coordinates": {"longitude": 29.81405, "latitude": 59.9592}},
+      {"id": "gulf:29.7943333:59.9631333", "coordinates": {"longitude": 29.7943333, "latitude": 59.9631333}},
+      {"id": "gulf:29.7934447:59.9635801", "coordinates": {"longitude": 29.7934447, "latitude": 59.9635801}},
+      {"id": "gulf:29.7881589:59.9662376", "coordinates": {"longitude": 29.7881589, "latitude": 59.9662376}},
+      {"id": "gulf:29.7607774:59.9800004", "coordinates": {"longitude": 29.7607774, "latitude": 59.9800004}},
+      {"id": "gulf:29.7362644:59.9841505", "coordinates": {"longitude": 29.7362644, "latitude": 59.9841505}},
+      {"id": "gulf:29.7357705:59.9842341", "coordinates": {"longitude": 29.7357705, "latitude": 59.9842341}},
+      {"id": "gulf:29.4950167:60.0249667", "coordinates": {"longitude": 29.4950167, "latitude": 60.0249667}},
+      {"id": "gulf:29.3460000:60.0285000", "coordinates": {"longitude": 29.346, "latitude": 60.0285}},
+      {"id": "gulf:29.2600000:60.0305000", "coordinates": {"longitude": 29.26, "latitude": 60.0305}},
+      {"id": "gulf:29.2050000:60.0310000", "coordinates": {"longitude": 29.205, "latitude": 60.031}}
+    ]
+  },
+  {
+    "id": "osm-derived:590579670+590538778",
+    "mode": "sea",
+    "one_way": true,
+    "points": [
+      {"id": "gulf:28.4021350:59.7597460", "coordinates": {"longitude": 28.402135, "latitude": 59.759746}},
+      {"id": "gulf:28.4430079:59.8447256", "coordinates": {"longitude": 28.4430079, "latitude": 59.8447256}},
+      {"id": "gulf:28.5817876:59.9376626", "coordinates": {"longitude": 28.5817876, "latitude": 59.9376626}},
+      {"id": "gulf:28.6144929:60.0306142", "coordinates": {"longitude": 28.6144929, "latitude": 60.0306142}},
+      {"id": "gulf:28.6415669:60.0361747", "coordinates": {"longitude": 28.6415669, "latitude": 60.0361747}},
+      {"id": "gulf:28.8420614:60.0328162", "coordinates": {"longitude": 28.8420614, "latitude": 60.0328162}},
+      {"id": "gulf:29.0623470:60.0291258", "coordinates": {"longitude": 29.062347, "latitude": 60.0291258}},
+      {"id": "gulf:29.1685712:60.0267123", "coordinates": {"longitude": 29.1685712, "latitude": 60.0267123}},
+      {"id": "gulf:29.2050000:60.0310000", "coordinates": {"longitude": 29.205, "latitude": 60.031}}
+    ]
+  },
+  {
+    "id": "osm-derived:590538779+590579671",
+    "mode": "sea",
+    "one_way": true,
+    "points": [
+      {"id": "gulf:29.2050000:60.0310000", "coordinates": {"longitude": 29.205, "latitude": 60.031}},
+      {"id": "gulf:29.1685712:60.0370659", "coordinates": {"longitude": 29.1685712, "latitude": 60.0370659}},
+      {"id": "gulf:29.0608330:60.0411009", "coordinates": {"longitude": 29.060833, "latitude": 60.0411009}},
+      {"id": "gulf:28.8870618:60.0446883", "coordinates": {"longitude": 28.8870618, "latitude": 60.0446883}},
+      {"id": "gulf:28.6430791:60.0497246", "coordinates": {"longitude": 28.6430791, "latitude": 60.0497246}},
+      {"id": "gulf:28.6015745:60.0308441", "coordinates": {"longitude": 28.6015745, "latitude": 60.0308441}},
+      {"id": "gulf:28.5692514:59.9403473", "coordinates": {"longitude": 28.5692514, "latitude": 59.9403473}},
+      {"id": "gulf:28.4324060:59.8487148", "coordinates": {"longitude": 28.432406, "latitude": 59.8487148}},
+      {"id": "gulf:28.4021350:59.7597460", "coordinates": {"longitude": 28.402135, "latitude": 59.759746}}
+    ]
+  },
+  {
+    "id": "osm-derived:369316095+369316094",
+    "mode": "sea",
+    "one_way": false,
+    "points": [
+      {"id": "gulf:28.4021350:59.7597460", "coordinates": {"longitude": 28.402135, "latitude": 59.759746}},
+      {"id": "gulf:28.4068000:59.7530000", "coordinates": {"longitude": 28.4068, "latitude": 59.753}},
+      {"id": "gulf:28.4128330:59.7477670", "coordinates": {"longitude": 28.412833, "latitude": 59.747767}},
+      {"id": "gulf:28.4140000:59.7465000", "coordinates": {"longitude": 28.414, "latitude": 59.7465}},
+      {"id": "gulf:28.4174000:59.7427000", "coordinates": {"longitude": 28.4174, "latitude": 59.7427}},
+      {"id": "gulf:28.4207000:59.7385000", "coordinates": {"longitude": 28.4207, "latitude": 59.7385}},
+      {"id": "gulf:28.4222800:59.7340000", "coordinates": {"longitude": 28.42228, "latitude": 59.734}},
+      {"id": "gulf:28.4222800:59.7249300", "coordinates": {"longitude": 28.42228, "latitude": 59.72493}},
+      {"id": "gulf:28.4222800:59.7155000", "coordinates": {"longitude": 28.42228, "latitude": 59.7155}},
+      {"id": "gulf:28.4232900:59.6981000", "coordinates": {"longitude": 28.42329, "latitude": 59.6981}},
+      {"id": "gulf:28.4240000:59.6936000", "coordinates": {"longitude": 28.424, "latitude": 59.6936}},
+      {"id": "gulf:28.4237000:59.6924000", "coordinates": {"longitude": 28.4237, "latitude": 59.6924}},
+      {"id": "gulf:28.4210000:59.6918000", "coordinates": {"longitude": 28.421, "latitude": 59.6918}},
+      {"id": "gulf:28.4197000:59.6907000", "coordinates": {"longitude": 28.4197, "latitude": 59.6907}},
+      {"id": "gulf:28.4197000:59.6870000", "coordinates": {"longitude": 28.4197, "latitude": 59.687}}
+    ]
+  },
+  {
+    "id": "gulf:vyborg-junction",
+    "mode": "sea",
+    "one_way": false,
+    "points": [
+      {"id": "gulf:29.3460000:60.0285000", "coordinates": {"longitude": 29.346, "latitude": 60.0285}},
+      {"id": "marnet:29.3781000:60.0408000", "coordinates": {"longitude": 29.3781, "latitude": 60.0408}}
+    ]
+  }
+]

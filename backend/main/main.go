@@ -56,6 +56,14 @@ func run() error {
 
 	defer stop()
 
+	source := osmdata.NewSource(catalog)
+	if len(os.Args) > 1 {
+		if len(os.Args) != 2 || os.Args[1] != "prepare" {
+			return fmt.Errorf("usage: %s [prepare]", os.Args[0])
+		}
+		return source.Prepare(ctx, true)
+	}
+
 	startup, cancel := context.WithTimeout(ctx, 15*time.Second)
 
 	defer cancel()
@@ -76,8 +84,19 @@ func run() error {
 
 	defer release()
 
-	source := osmdata.Source{Catalog: catalog}
-	manager := &logistics_service.WorkerService{Repository: repository, Builder: graph_build_service.Service{Source: source, Policy: catalog.Policy}, Workers: cfg.Workers, PollInterval: time.Second, BuildTimeout: cfg.BuildTimeout}
+	go func() {
+		if err := source.Prepare(ctx, false); err != nil && ctx.Err() == nil {
+			slog.Warn("OSM preparation failed", "error", err)
+		}
+	}()
+	manager := &logistics_service.WorkerService{
+		Repository:   repository,
+		Builder:      graph_build_service.Service{Source: source, Policy: catalog.Policy},
+		Workers:      cfg.Workers,
+		JobsReady:    repository.JobsReady(),
+		PollInterval: time.Second,
+		BuildTimeout: cfg.BuildTimeout,
+	}
 	service := logistics_service.NewService(repository, source)
 	service.SetActiveBuildCanceller(manager)
 	auth := auth_service.NewService(repository)

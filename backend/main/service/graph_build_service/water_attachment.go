@@ -89,11 +89,18 @@ func attachWaterPorts(ctx context.Context, nodes []logistics.LogisticsNode, trac
 		}
 		position := xyz(node.Coordinates)
 		best := make(map[string]nearbySegment)
+		preferred := false
 		for j, segment := range segments {
 			if j%256 == 0 {
 				if err := ctx.Err(); err != nil {
 					return nil, nil, err
 				}
+			}
+			// A point within reach must also be within the segment length
+			// plus the snap radius of its start (chord <= angular distance).
+			radius := segment.length + maxKM/6371.0088
+			if math.Abs(position[2]-segment.start[2]) > radius || math.Abs(position[0]-segment.start[0]) > radius || math.Abs(position[1]-segment.start[1]) > radius {
+				continue
 			}
 			a, b := dot(position, segment.start), dot(position, segment.tangent)
 			along := math.Atan2(b, a)
@@ -106,6 +113,16 @@ func attachWaterPorts(ctx context.Context, nodes []logistics.LogisticsNode, trac
 				}
 			}
 			if score >= threshold {
+				// Within a configured corridor, avoid switching between parallel
+				// datasets at a terminal. Elsewhere keep all local networks.
+				fairway := tracks[segment.track].PreferredFairway
+				if preferred && !fairway {
+					continue
+				}
+				if fairway && !preferred {
+					clear(best)
+					preferred = true
+				}
 				root := roots[j]
 				if previous, found := best[root]; !found || score > previous.score {
 					best[root] = nearbySegment{j, along, score}
