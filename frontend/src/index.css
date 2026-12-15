@@ -228,7 +228,6 @@
 
 .graph-node-active {
   stroke: var(--map-marker);
-  stroke-width: 3px;
 }
 
 .route-itinerary li::before,
