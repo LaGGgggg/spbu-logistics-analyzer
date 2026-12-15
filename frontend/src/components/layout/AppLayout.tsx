@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { ChartNoAxesColumnIncreasing, ChevronLeft, ChevronRight, Layers3, Map, MapPinned, Route, Waypoints, type LucideIcon } from 'lucide-react'
+import { ChartNoAxesColumnIncreasing, ChevronLeft, ChevronRight, Layers3, Milestone, Map, MapPinned, Route, Waypoints, type LucideIcon } from 'lucide-react'
 import './workspace.css'
 
-export type WorkspaceTool = 'map' | 'build' | 'layers' | 'statistics' | 'connections' | 'route'
+export type WorkspaceTool = 'map' | 'build' | 'layers' | 'statistics' | 'connections' | 'route' | 'analysis'
 
 const tools: { id: WorkspaceTool; label: string; icon: LucideIcon }[] = [
     { id: 'map', label: 'Карта сети', icon: Map },
@@ -10,6 +10,7 @@ const tools: { id: WorkspaceTool; label: string; icon: LucideIcon }[] = [
     { id: 'layers', label: 'Слои карты', icon: Layers3 },
     { id: 'statistics', label: 'Статистика', icon: ChartNoAxesColumnIncreasing },
     { id: 'connections', label: 'Связи регионов', icon: Waypoints },
+    { id: 'analysis', label: 'Анализ маршрута', icon: Milestone },
     { id: 'route', label: 'План перевозки', icon: Route },
 ]
 
@@ -23,7 +24,7 @@ type Props = {
     activeTool: WorkspaceTool | null
     hasGraph: boolean
     hasConnections: boolean
-    pickingRegions: boolean
+    focusedMap: boolean
     canRoute: boolean
     onToolSelect: (tool: WorkspaceTool) => void
     onRightOpenChange: (open: boolean) => void
@@ -32,7 +33,7 @@ type Props = {
 
 export function AppLayout({
     header, build, layers, right, leftPanel, rightOpen, activeTool,
-    hasGraph, hasConnections, pickingRegions, canRoute, onToolSelect, onRightOpenChange, children,
+    hasGraph, hasConnections, focusedMap, canRoute, onToolSelect, onRightOpenChange, children,
 }: Props) {
     return (
         <div className="workspace-shell">
@@ -41,6 +42,7 @@ export function AppLayout({
             <nav className="workspace-rail" aria-label="Инструменты карты">
                 {tools.map(({ id, label, icon: Icon }) => {
                     const disabled = (id === 'layers' && !hasGraph) ||
+                        (id === 'analysis' && (!hasGraph || !canRoute)) ||
                         (id === 'connections' && !hasConnections) || (id === 'route' && !canRoute)
                     return (
                         <button
@@ -77,7 +79,7 @@ export function AppLayout({
                         title={rightOpen ? 'Скрыть правую панель' : 'Открыть правую панель'}
                         aria-expanded={rightOpen}
                         aria-controls="workspace-result"
-                        className={pickingRegions ? 'hidden' : 'workspace-inspector-toggle'}
+                        className={focusedMap ? 'hidden' : 'workspace-inspector-toggle'}
                     >
                         {rightOpen ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
                     </button>

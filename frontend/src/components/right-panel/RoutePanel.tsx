@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MODE_LABEL } from '@/lib/modes'
 import {
-    facilityCodes, formatCarrierRequest, getRouteLegs, routeDistance,
+    facilityCodes, formatCarrierRequest, getRouteLegs, routeDistance, searchTerminals,
     type RouteEndpoint, type RouteOption, type RouteProfile,
 } from '@/lib/routePlanner'
 import type { StarterScenario } from '@/lib/starterScenarios'
@@ -27,10 +27,6 @@ export type RoutePanelProps = {
     onShowMap: () => void
 }
 
-function searchKey(value: string) {
-    return value.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е')
-}
-
 function EndpointField({ endpoint, label, nodes, node, otherId, picking, onAssign, onPick }: {
     endpoint: RouteEndpoint
     label: string
@@ -42,10 +38,8 @@ function EndpointField({ endpoint, label, nodes, node, otherId, picking, onAssig
     onPick: (endpoint: RouteEndpoint) => void
 }) {
     const [query, setQuery] = useState('')
-    const term = searchKey(query.trim())
-    const matches = !node && term
-        ? nodes.filter(n => n.id !== otherId && searchKey([n.name, ...facilityCodes(n)].join(' ')).includes(term)).slice(0, 8)
-        : []
+    const term = query.trim()
+    const matches = node ? [] : searchTerminals(nodes, term, otherId)
 
     return (
         <div className="space-y-1">
