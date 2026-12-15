@@ -40,9 +40,9 @@ func areaQuery(b logistics.Bounds) string {
 	bbox := fmt.Sprintf("(%g,%g,%g,%g)", b.South, b.West, b.North, b.East)
 	const riverOrCanal = `way["waterway"~"^(river|canal)$"]`
 	selectors := []string{
-		`nwr["railway"~"^(station|yard|container_terminal)$"]`,
+		`nwr["railway"~"^(station|halt|yard|container_terminal)$"]`,
 		`nwr["industrial"~"^(port|intermodal_freight_terminal)$"]`,
-		`nwr["cargo"]`, `nwr["port"]`, `nwr["harbour"="yes"]`, `nwr["landuse"="port"]`,
+		`nwr["amenity"="ferry_terminal"]`, `nwr["cargo"]`, `nwr["port"]`, `nwr["harbour"="yes"]`, `nwr["landuse"="port"]`,
 		`way["railway"="rail"]`, `way["waterway"="fairway"]`,
 		`way["seamark:type"="recommended_track"]`,
 		riverOrCanal + fmt.Sprintf(`["CEMT"~"^(%s)$",i]`, strings.Join(inlandWaterwayClasses, "|")),

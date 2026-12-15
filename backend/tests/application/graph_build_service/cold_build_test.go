@@ -45,6 +45,76 @@ func coldKhmao(t testing.TB) (graph_build_service.Service, logistics.Region) {
 	return graph_build_service.Service{Policy: source.Catalog.Policy, Source: source}, r
 }
 
+// Follow real directed edges with geometry. A visible but isolated stop is insufficient.
+func requireConnections(t *testing.T, g logistics.LogisticsGraph, mode logistics.TransportMode, from string, targets ...string) {
+	t.Helper()
+	names := map[string]string{}
+	var queue []string
+	for _, n := range g.Nodes {
+		names[n.ID] = n.Name
+		if n.Name == from {
+			queue = append(queue, n.ID)
+		}
+	}
+	if len(queue) == 0 {
+		t.Fatalf("missing %s", from)
+	}
+	next := map[string][]string{}
+	for _, e := range g.Edges {
+		if e.Mode == mode && len(e.Geometry) >= 2 {
+			next[e.FromNodeID] = append(next[e.FromNodeID], e.ToNodeID)
+		}
+	}
+	seen, reached := map[string]bool{}, map[string]bool{}
+	for len(queue) > 0 {
+		id := queue[0]
+		queue = queue[1:]
+		if seen[id] {
+			continue
+		}
+		seen[id], reached[names[id]] = true, true
+		queue = append(queue, next[id]...)
+	}
+	for _, name := range targets {
+		if !reached[name] {
+			t.Errorf("no %s path from %s to %s", mode, from, name)
+		}
+	}
+}
+
+func TestDefaultBalticLineWithoutCacheOrNetwork(t *testing.T) {
+	source := offlineSource(t)
+	bounds := logistics.Bounds{West: 29.418, South: 59.604, East: 30.756, North: 60.266}
+	resolved, err := source.ResolveArea(t.Context(), bounds)
+	if err != nil || resolved.ID != "spb-leningrad" {
+		t.Fatalf("source=%v err=%v", resolved, err)
+	}
+	r := logistics.Region{ID: "area-spb", Name: "Санкт-Петербург", Bounds: bounds, SourceID: resolved.ID, SourceVersion: resolved.Version}
+	builder := graph_build_service.Service{Policy: source.Catalog.Policy, Source: source}
+	g, err := builder.Build(t.Context(), r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const baltic = "Санкт-Петербург-Балтийский"
+	requireConnections(t, g, logistics.TransportRail, baltic, "Дачное", "Ульянка", "Лигово", "Стрельна", "Новый Петергоф", "Старый Петергоф")
+	for _, n := range g.Nodes {
+		if n.Name == "Балтийская" {
+			t.Error("metro station in rail network")
+		}
+	}
+	strict := logistics.MaximumOptimization
+	r.Optimization = &strict
+	g, err = builder.Build(t.Context(), r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range g.Nodes {
+		if n.Name == baltic || n.Name == "Дачное" {
+			t.Errorf("passenger stop %s in freight-only graph", n.Name)
+		}
+	}
+}
+
 func TestKhmaoWithoutCacheOrNetwork(t *testing.T) {
 	builder, r := coldKhmao(t)
 	g, err := builder.Build(context.Background(), r)
@@ -53,6 +123,13 @@ func TestKhmaoWithoutCacheOrNetwork(t *testing.T) {
 	}
 	if len(g.Nodes) < 2 || g.Coverage.ReferenceMatched != 26 || len(g.Edges) == 0 {
 		t.Fatalf("unexpected freight coverage: %d nodes, %d matches, %d edges", len(g.Nodes), g.Coverage.ReferenceMatched, len(g.Edges))
+	}
+	requireConnections(t, g, logistics.TransportRiver, "Ханты-Мансийск", "Речной вокзал пгт.Приобье", "Цингалы", "Берёзово")
+	for _, e := range g.Edges {
+		if e.Mode == logistics.TransportSea {
+			t.Error("unexpected sea edge in Khmao")
+			break
+		}
 	}
 	names := map[string]string{}
 	for _, n := range g.Nodes {
@@ -118,6 +195,8 @@ func TestMapRailRegionsWithoutNetwork(t *testing.T) {
 				t.Fatalf("source=%v err=%v", resolved, err)
 			}
 			r := logistics.Region{ID: "area-" + id, Name: id, Bounds: bounds, SourceID: id, SourceVersion: resolved.Version}
+			strict := logistics.MaximumOptimization
+			r.Optimization = &strict
 			g, err := builder.Build(t.Context(), r)
 			if err != nil {
 				t.Fatal(err)

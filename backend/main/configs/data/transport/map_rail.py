@@ -33,7 +33,7 @@ def freight_nodes(book, mapping):
 
 def write_region(output, key, stations, lines, freight):
     refs = []
-    for node_id, _, name in stations:
+    for node_id, _, name, _ in stations:
         if node_id in freight:
             refs.append(dict(external_ids=[dict(namespace='osm_node', value=str(node_id))],
                              name=name, modes=['rail'], cargo=True,
@@ -53,8 +53,8 @@ def write_region(output, key, stations, lines, freight):
     with osmium.SimpleWriter(str(output / f'{key}.osm.pbf'), overwrite=True) as writer:
         for point, node_id in points.items():
             writer.add_node(osmium.osm.mutable.Node(id=node_id, location=point))
-        for node_id, point, name in stations:
-            tags = {'railway': 'station', 'name': name}
+        for node_id, point, name, kind in stations:
+            tags = {'railway': kind, 'name': name}
             writer.add_node(osmium.osm.mutable.Node(id=node_id, location=point, tags=tags))
         for way_id, ids in ways:
             writer.add_way(osmium.osm.mutable.Way(id=way_id, nodes=ids, tags={'railway': 'rail'}))
@@ -89,9 +89,21 @@ def generate(archive, book, mapping, destination):
             for i in index.query(geometry, predicate='intersects'):
                 _, area, stations, tracks = regions[i]
                 if kind == 'node' and geo['type'] == 'Point' and area.covers(geometry):
-                    stations[int(osm_id)] = (tuple(geo['coordinates']), properties['name'] or '')
+                    stations[int(osm_id)] = (tuple(geo['coordinates']), properties['name'] or '', 'station')
                 elif kind == 'way' and geo['type'] == 'LineString' and properties['railway'] == 'rail':
                     tracks[int(osm_id)] = geo['coordinates']
+
+    # HOT includes stations but omits railway=halt. Use only confirmed
+    # physical OSM nodes from the railway registry, within the same polygon.
+    with open(mapping, encoding='utf-8') as data:
+        for r in csv.DictReader(data, delimiter=';'):
+            if r['status'] != '1' or r['type'] != '0' or r['railway'] != 'halt' or not r['name']:
+                continue
+            point = shapely.Point(float(r['lon']), float(r['lat']))
+            for i in index.query(point, predicate='intersects'):
+                _, area, stations, _ = regions[i]
+                if area.covers(point):
+                    stations.setdefault(int(r['osm_id']), ((point.x, point.y), r['name'], 'halt'))
 
     manifest = {}
     for region_id, area, stations, lines in regions:

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/LaGGgggg/spbu-logistics-analyzer/backend/main/domain/logistics"
@@ -138,7 +139,11 @@ func (p Service) Build(ctx context.Context, region logistics.Region) (logistics.
 		return g, fmt.Errorf("region %s: %w", region.ID, ErrNoFreightFacilities)
 	}
 
-	if err := connect(ctx, &g, dataset.Tracks, policy); err != nil {
+	tracks := dataset.Tracks
+	if policy.Optimization <= logistics.NetworkOptimization && len(dataset.PassengerTracks) != 0 {
+		tracks = slices.Concat(tracks, dataset.PassengerTracks)
+	}
+	if err := connect(ctx, &g, tracks, policy); err != nil {
 		return g, err
 	}
 

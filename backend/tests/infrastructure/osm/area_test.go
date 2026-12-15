@@ -107,7 +107,7 @@ func TestOverpassLoadsArbitraryAreaAndCachesXML(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if len(dataset.Tracks) != 1 || len(dataset.Features) != 4 {
+			if len(dataset.Tracks) != 1 || len(dataset.PassengerTracks) != 1 || len(dataset.Features) != 4 {
 				t.Fatalf("dataset=%+v", dataset)
 			}
 		}

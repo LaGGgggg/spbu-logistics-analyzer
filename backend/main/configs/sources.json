@@ -3,8 +3,10 @@
   "policy": {
     "maximum_snap_km": 0.5,
     "maximum_water_snap_km": 2,
-    "maximum_nodes": 500
+    "optimization": 75,
+    "maximum_nodes": 1000
   },
+  "inland_regions": "data/transport/inland/index.json",
   "rail_regions": "data/transport/rail/regions.json",
   "regions": {
     "northwestern": {
