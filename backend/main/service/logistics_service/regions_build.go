@@ -44,6 +44,13 @@ func (s *Service) combinedRegion(ctx context.Context, ids []string, optimization
 	for i, id := range sorted {
 		preset, ok := byID[id]
 		if !ok {
+			if catalog, hasMap := s.areas.(interface {
+				MapRegion(string) (logistics.Region, bool)
+			}); hasMap {
+				preset, ok = catalog.MapRegion(id)
+			}
+		}
+		if !ok {
 			return logistics.Region{}, ErrNotFound
 		}
 		b := preset.Bounds
@@ -58,7 +65,7 @@ func (s *Service) combinedRegion(ctx context.Context, ids []string, optimization
 		}
 	}
 
-	region, err := s.areaRegion(ctx, bounds, optimization)
+	region, err := s.areaRegion(ctx, bounds, optimization, regions)
 	if err != nil {
 		return logistics.Region{}, err
 	}

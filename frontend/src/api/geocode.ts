@@ -5,6 +5,7 @@ import { normalizeArea } from "@/lib/geo";
 
 export type Place = {
     id: number | string,
+    buildId?: string,
     name: string,
     bounds: Bounds,
     geometry: GeoJsonObject
@@ -41,7 +42,7 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
         if (typeof name !== 'string' || name.toLowerCase() !== query.trim().toLowerCase()) continue
         const geometry = feature.geometry
         if (geometry.type !== 'Polygon' && geometry.type !== 'MultiPolygon') continue
-        matches.push({ id: feature.id ?? name, name, ...normalizeArea(geometry) })
+        matches.push({ id: feature.id ?? name, buildId: `map-${feature.id}`, name, ...normalizeArea(geometry) })
     }
     if (matches.length) return matches
 

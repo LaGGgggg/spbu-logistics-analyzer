@@ -13,18 +13,21 @@ import (
 )
 
 type Files struct {
-	Inland     string            `json:"inland,omitempty"`
-	RailOnly   bool              `json:"-"`
-	Bounds     *logistics.Bounds `json:"bounds,omitempty"`
-	OSM        string            `json:"osm"`
-	URL        string            `json:"url,omitempty"`
-	SHA256     string            `json:"sha256,omitempty"`
-	References string            `json:"references,omitempty"`
-	Fairways   string            `json:"fairways,omitempty"`
-	Routes     string            `json:"routes,omitempty"`
+	Interregional bool              `json:"interregional,omitempty"`
+	Inland        string            `json:"inland,omitempty"`
+	RailOnly      bool              `json:"-"`
+	Bounds        *logistics.Bounds `json:"bounds,omitempty"`
+	OSM           string            `json:"osm"`
+	URL           string            `json:"url,omitempty"`
+	SHA256        string            `json:"sha256,omitempty"`
+	References    string            `json:"references,omitempty"`
+	Fairways      string            `json:"fairways,omitempty"`
+	Routes        string            `json:"routes,omitempty"`
 }
 
 type Catalog struct {
+	MapRegions     string `json:"map_regions,omitempty"`
+	outlines       map[string]logistics.Region
 	InlandRegions  string                  `json:"inland_regions,omitempty"`
 	RailRegions    string                  `json:"rail_regions,omitempty"`
 	OverpassURL    string                  `json:"overpass_url,omitempty"`
@@ -65,6 +68,26 @@ func LoadCatalog(path string) (Catalog, error) {
 		return c, fmt.Errorf("maximum_objects must be positive")
 	}
 
+	if c.MapRegions != "" {
+		file := c.MapRegions
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(filepath.Dir(path), file)
+		}
+		var regions []logistics.Region
+		if err := readJSON(file, &regions); err != nil {
+			return c, fmt.Errorf("map regions: %w", err)
+		}
+		c.outlines = make(map[string]logistics.Region, len(regions))
+		for _, r := range regions {
+			if err := r.Validate(); err != nil {
+				return c, fmt.Errorf("map region %s: %w", r.ID, err)
+			}
+			if _, exists := c.outlines[r.ID]; exists || !strings.HasPrefix(r.ID, "map-") {
+				return c, fmt.Errorf("invalid map ID %q", r.ID)
+			}
+			c.outlines[r.ID] = r
+		}
+	}
 	if c.RailRegions != "" {
 		if err := c.addRailRegions(filepath.Dir(path)); err != nil {
 			return c, err
@@ -111,7 +134,7 @@ func LoadCatalog(path string) (Catalog, error) {
 	}
 
 	for id, files := range c.Regions {
-		if id == overpassSource {
+		if id == overpassSource || id == partsSource {
 			return c, fmt.Errorf("reserved source ID %s", id)
 		}
 
@@ -140,7 +163,7 @@ func LoadCatalog(path string) (Catalog, error) {
 func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Dataset, error) {
 
 	if region.SourceVersion != "" {
-		selected, err := s.ResolveArea(ctx, region.Bounds)
+		selected, err := s.ResolveRegions(ctx, region.Bounds, region.Regions)
 
 		if err != nil {
 			return logistics.Dataset{}, err
@@ -157,6 +180,9 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 		sourceID = region.ID
 	}
 
+	if sourceID == partsSource {
+		return s.loadParts(ctx, region)
+	}
 	files, ok := s.Catalog.Regions[sourceID]
 
 	if sourceID == overpassSource {
@@ -178,7 +204,13 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 		return logistics.Dataset{}, err
 	}
 
-	dataset, err := s.loadExtract(ctx, files.OSM)
+	var dataset logistics.Dataset
+	var err error
+	if files.Interregional {
+		dataset, err = readOSM(ctx, files.OSM, s.Catalog.MaximumObjects, true)
+	} else {
+		dataset, err = s.loadExtract(ctx, files.OSM)
+	}
 
 	if err != nil {
 		return dataset, fmt.Errorf("OSM: %w", err)
@@ -234,6 +266,9 @@ func (s Source) Load(ctx context.Context, region logistics.Region) (logistics.Da
 
 		dataset.References = filtered
 		dataset.Sources = append(dataset.Sources, filepath.Base(files.References))
+	} else if files.Interregional {
+		dataset.Sources = append(dataset.Sources, "HOT OpenStreetMap, Railways & Waterways of Russian Federation", "ОСМ–ЕСР, Тарифное руководство № 4, книга 2")
+		dataset.Warnings = append(dataset.Warnings, "Обзорная сеть России. Геометрия упрощена, данные о направлениях, ограничениях и водных путях неполные.")
 	} else {
 		dataset.Warnings = append(dataset.Warnings, "No reference registry: untagged freight facilities cannot be confirmed")
 	}

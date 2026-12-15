@@ -2,13 +2,10 @@ import { apiClient } from "./client";
 import type { Bounds, GraphMetrics, Job, LogisticsGraph, RegionPreset, TransportMode } from './types'
 
 
-const POLL_INTERVAL = 2000
+const POLL_INTERVAL = 500
 const QUICK_POLL_INTERVAL = 250
 const METRICS_TIMEOUT = 60000
 const GRAPH_TIMEOUT = 120000
-const MAX_BUILD_ATTEMPTS = 3
-const FAST_FAILURE_WINDOW = 15000
-const RETRY_DELAY = 3000
 
 function sleep(ms: number, signal: AbortSignal) {
     return new Promise<void>((resolve, reject) => {
@@ -39,26 +36,16 @@ export async function getRegionPresets(signal?: AbortSignal) {
 }
 
 export async function buildGraph(selection: { bounds: Bounds } | { region_ids: string[] }, optimization: number, signal: AbortSignal, onJob?: (jobId: string) => void): Promise<string> {
-    for (let attempt = 1; ; attempt++) {
-        const startedAt = Date.now()
-        const res = await apiClient.post<{ graph_id?: string; job_id?: string; region?: { source_id?: string } }>(
-            '/graphs', { ...selection, optimization }, { signal }
-        )
-
-        if (res.status === 200 && res.data.graph_id) return res.data.graph_id
-
-        const jobId = res.data.job_id!
-        onJob?.(jobId)
-
-        const job = await waitForJob(jobId, signal)
-        if (job.status === 'completed') return job.graph_id!
-        if (job.status === 'cancelled') throw new Error('Построение отменено')
-
-        const failedFast = Date.now() - startedAt < FAST_FAILURE_WINDOW
-        if (res.data.region?.source_id !== '@overpass' || !failedFast || attempt >= MAX_BUILD_ATTEMPTS) throw new Error(job.error ?? 'Не удалось построить граф')
-
-        await sleep(RETRY_DELAY, signal)
-    }
+    const res = await apiClient.post<{ graph_id?: string; job_id?: string }>(
+        '/graphs', { ...selection, optimization }, { signal }
+    )
+    if (res.status === 200 && res.data.graph_id) return res.data.graph_id
+    const jobId = res.data.job_id!
+    onJob?.(jobId)
+    const job = await waitForJob(jobId, signal)
+    if (job.status === 'completed') return job.graph_id!
+    if (job.status === 'cancelled') throw new Error('Построение отменено')
+    throw new Error(job.error ?? 'Не удалось построить граф')
 }
 
 export async function cancelJob(id: string) {

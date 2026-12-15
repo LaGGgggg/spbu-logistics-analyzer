@@ -11,13 +11,14 @@ const HOVER: PathOptions = { color: 'var(--map-boundary)', weight: 1.5, fillColo
 const NO_LOCKED: number[] = []
 
 type RegionsLayerProps = {
+    pickingRegions: boolean
     active: boolean
     hoverFill?: boolean
     lockedIds?: number[]
     onSelect: (place: Place, additive: boolean) => void
 }
 
-export function RegionsLayer({ active, hoverFill = true, lockedIds = NO_LOCKED, onSelect }: RegionsLayerProps) {
+export function RegionsLayer({ pickingRegions, active, hoverFill = true, lockedIds = NO_LOCKED, onSelect }: RegionsLayerProps) {
     const [data, setData] = useState<FeatureCollection | null>(null)
     const layerRef = useRef<LeafletGeoJSON | null>(null)
     const activeRef = useRef(active)
@@ -27,12 +28,13 @@ export function RegionsLayer({ active, hoverFill = true, lockedIds = NO_LOCKED, 
     const ignoreClicksUntilRef = useRef(0)
 
     useEffect(() => {
-        if (!activeRef.current && active) ignoreClicksUntilRef.current = Date.now() + 400
+        if (pickingRegions) ignoreClicksUntilRef.current = 0
+        else if (!activeRef.current && active) ignoreClicksUntilRef.current = Date.now() + 400
         activeRef.current = active
         onSelectRef.current = onSelect
         lockedRef.current = lockedIds
         hoverFillRef.current = hoverFill
-    }, [active, hoverFill, lockedIds, onSelect])
+    }, [active, hoverFill, lockedIds, onSelect, pickingRegions])
 
     useEffect(() => {
         let active = true
@@ -72,6 +74,7 @@ export function RegionsLayer({ active, hoverFill = true, lockedIds = NO_LOCKED, 
                         const area = normalizeArea(feature.geometry as GeoPolygon | MultiPolygon)
                         onSelectRef.current({
                             id: Number(feature.id ?? props.id ?? Math.random() * 1e9),
+                            buildId: `map-${feature.id}`,
                             name,
                             bounds: area.bounds,
                             geometry: area.geometry,

@@ -20,6 +20,7 @@ import type { RouteEndpoint } from '@/lib/routePlanner'
 
 
 export type MapRegion = {
+    buildId?: string,
     id: string,
     name: string,
     geometry: GeoJsonObject
@@ -29,6 +30,7 @@ export type MapRegion = {
 type MapViewProps = {
     regions?: MapRegion[]
     bbox?: BBox | null
+    pickingRegions?: boolean
     drawMode?: boolean
     building?: boolean
     onDrawn?: (bbox: BBox) => void
@@ -59,6 +61,7 @@ export function MapView({
     routeEdges = [],
     routePicking = null,
     onCancelRoutePicking,
+    pickingRegions = false,
     drawMode = false,
     building = false,
     onDrawn = () => { },
@@ -91,7 +94,7 @@ export function MapView({
             <ScaleControl position="bottomleft" imperial={false} />
             <MapResizer />
             <PanToPoint target={focusPoint} />
-            <RegionsLayer active={!drawMode && !building && !graph && !routePicking} hoverFill={!graph} lockedIds={graph ? regions.map((r) => Number(r.id)) : undefined} onSelect={onSelectPlace} />
+            <RegionsLayer pickingRegions={pickingRegions} active={!drawMode && !building && !graph && !routePicking} hoverFill={!graph} lockedIds={graph ? regions.map((r) => Number(r.id)) : undefined} onSelect={onSelectPlace} />
 
 
             <BBoxDrawer active={drawMode} onDrawn={onDrawn} onCancel={onDrawCancel} />
@@ -139,10 +142,10 @@ export function MapView({
                     interactive={false}
                     style={graph
                         ? { color: 'var(--map-unclassified)', weight: 1.5, opacity: 0.8, dashArray: '2 4', fillOpacity: 0 }
-                        : { color: 'var(--map-boundary)', weight: 2, fillOpacity: 0.08 }}
+                        : { color: 'var(--map-boundary)', weight: 2, fillColor: 'var(--signal)', fillOpacity: pickingRegions ? 0.42 : 0.15 }}
                 />
             ))}
-            {regions.length > 0 && !routePaths.length && <FitToRegion geometry={regionsArea} />}
+            {!pickingRegions && regions.length > 0 && !routePaths.length && <FitToRegion geometry={regionsArea} />}
 
 
             {drawMode && (

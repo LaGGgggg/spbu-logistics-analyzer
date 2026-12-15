@@ -10,10 +10,11 @@ import (
 // Point 0 is reserved for "not attached". Keep both directions for nearest
 // facility partitioning, but never traverse a blocked direction in a route.
 type arc struct {
-	to       int
-	distance float64
-	source   string
-	blocked  bool
+	to             int
+	distance       float64
+	source         string
+	blocked        bool
+	reverseBlocked bool
 }
 
 type network struct {
@@ -84,8 +85,8 @@ func buildNetwork(ctx context.Context, tracks []logistics.Track, mode logistics.
 		for j := 1; j < len(t.Points); j++ {
 			a, b := refs[j-1], refs[j]
 			d := distance(n.points[a].Coordinates, n.points[b].Coordinates)
-			n.arcs[a] = append(n.arcs[a], arc{b, d, t.ID, false})
-			n.arcs[b] = append(n.arcs[b], arc{a, d, t.ID, t.OneWay})
+			n.arcs[a] = append(n.arcs[a], arc{to: b, distance: d, source: t.ID, reverseBlocked: t.OneWay})
+			n.arcs[b] = append(n.arcs[b], arc{to: a, distance: d, source: t.ID, blocked: t.OneWay})
 		}
 		refs = refs[len(t.Points):]
 	}

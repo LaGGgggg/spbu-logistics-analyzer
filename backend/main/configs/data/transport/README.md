@@ -68,6 +68,27 @@
 приблизительная. Глубины, сезонность и расписания не учитываются.
 Наличие пристани не гарантирует связности или возможности грузовых перевозок.
 
+## Межрегиональная сеть
+
+Для выбора нескольких регионов используются контуры из `map-regions.json`
+и геометрия пресетов. Когда общий прямоугольник выходит за границы детальной
+выгрузки, сервер загружает `interregional.osm.pbf`. Файл содержит исходные
+точки, теги и линии. Привязки станций, связи, маршруты и метрики сервер
+рассчитывает при построении. Узлы выбираются по контурам регионов.
+На участках за их пределами сохраняется геометрия транзитных линий.
+
+Для линии Бузулук — Оренбург — Орск добавлена геометрия путей из
+[Overpass](https://overpass-api.de/api/interpreter) за 15 декабря 2026 г.
+Она дополняет отсутствующие в HOT участки и задаёт направления движения.
+
+Скрипт объединяет линии HOT с региональными выгрузками по идентификаторам OSM,
+отдавая приоритет детальной геометрии и тегам. Остановки дополняются по
+ОСМ–ЕСР, а грузовые операции — по книге 2 и региональным справочникам.
+Участки без данных о направлении считаются двусторонними. Скрипт сохраняет
+общие вершины и детали вблизи станций. Для остальных точек допуск упрощения
+составляет 0,00035° на железной дороге и 0,00015° на воде. Наличие
+контура на карте не гарантирует наличия станций или судовых ходов в источниках.
+
 ## Обновление
 
 Для повторной подготовки достаточно Python и пакета `osmium==4.4.0`.
@@ -109,4 +130,15 @@ go test ../tests/application/graph_build_service -run 'TestMapRailRegions|TestBu
 ```sh
 python configs/data/transport/inland.py hotosm_rus_waterways_osm_geojson.zip hotosm_rus_sea_ports_osm_geojson.zip var/inland
 go test ../tests/application/graph_build_service -run 'TestDefaultBalticLine|TestKhmao'
+```
+
+После обновления региональных и речных слоёв пересоберите обзорную выгрузку
+и каталог контуров. Команда запускается из `backend/main` и использует
+перечисленные выше архивы. Скрипт обновит `map-regions.json` рядом с собой.
+
+```sh
+curl -fsSG --data-urlencode 'data=[out:json][timeout:30];way[railway=rail](51.70,52.3,52.8,55.12);out geom qt;' https://overpass-api.de/api/interpreter -o var/ore.json
+curl -fsSG --data-urlencode 'data=[out:json][timeout:50];way[railway=rail](51.14,55.01,52.07,58.72);out geom qt;' https://overpass-api.de/api/interpreter -o var/orsk.json
+python -B configs/data/transport/interregional.py hotosm_rus_railways_osm_geojson.zip Kniga_2_2026-12-10.xls osm2esr.csv hotosm_rus_sea_ports_osm_geojson.zip configs/data/transport/interregional.osm.pbf var/ore.json var/orsk.json
+go test ../tests/application/graph_build_service -run 'TestInterregionalColdBuild|TestSamaraOrenburgNoRemoteDetours'
 ```
