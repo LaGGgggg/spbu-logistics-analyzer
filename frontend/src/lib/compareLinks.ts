@@ -1,6 +1,6 @@
 import type { LogisticsEdge, LogisticsGraph, TransportMode } from '@/api/types'
 import { type RegionConnection, regionMembership } from './regionConnections.ts'
-import { findShortestRoute, type GraphRoute } from './route.ts'
+import { findShortestRoute, findShortestRouteBetween, type GraphRoute } from './route.ts'
 import { routeGeometry } from './mapRoutes.ts'
 
 export type LinkOption = {
@@ -57,12 +57,15 @@ export function compareLinks(graph: LogisticsGraph, connection: RegionConnection
         options.push(option)
     }
     options.sort((a, b) => a.distance - b.distance)
-    // A third region or multiple crossings can beat every direct option.
-    if (start && end && start !== end) {
-        const best = findShortestRoute(graph, start, end, modes)
-        if (best && (!options.length || best.distanceKm < options[0].distance)) {
-            options.unshift({ path: routeGeometry(graph.edges, best), distance: best.distanceKm })
-        }
+    // Intermediate stations can turn a single crossing into several
+    // edges. Include the shortest route over the full network as well.
+    const terminalIds = (region: string) => graph.nodes
+        .filter(node => membership.get(node.id)?.has(region))
+        .map(node => node.id)
+    const best = findShortestRouteBetween(graph, start ? [start] : terminalIds(connection.origin),
+        end ? [end] : terminalIds(connection.destination), modes)
+    if (best && (!options.length || best.distanceKm < options[0].distance - 1e-8)) {
+        options.unshift({ path: routeGeometry(graph.edges, best), distance: best.distanceKm })
     }
     return options
 }

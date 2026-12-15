@@ -60,7 +60,7 @@ export function RightPanel({
         <div className="p-4">
             <SegmentedControl label="Раздел панели" options={tabs} columns={hasRegions ? 3 : tabs.length} value={activeTab} onChange={onTabChange} />
 
-            {activeTab === 'connections' && connections.length > 0 && (
+            {activeTab === 'connections' && (graph?.regions?.length ?? 0) > 1 && (
                 <Button className="mt-3 h-10 w-full" disabled={planner.disabled} onClick={onCompare}>
                     <Waypoints data-icon="inline-start" /> Сравнить связи на карте
                 </Button>

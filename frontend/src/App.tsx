@@ -194,7 +194,7 @@ function App() {
       if (controller.signal.aborted) return
       setStarter(null)
       setGraph(result)
-      if (result.regions?.length && getRegionConnections(result, visibleModes).length) setRightTab('connections')
+      if ((result.regions?.length ?? 0) > 1) setRightTab('connections')
       else if (rightTab !== 'route') setRightTab('statistics')
       handleRightOpenChange(true)
     }
@@ -518,7 +518,7 @@ function App() {
         />
       }
     >
-      {comparing && graph && connections.length ? (
+      {comparing && graph && (graph.regions?.length ?? 0) > 1 ? (
         <LinkComparison graph={graph} regions={mapRegions} connections={connections}
           visibleModes={visibleModes} initialId={selectedConnectionId}
           onClose={() => { setComparing(false); setSelectedConnectionId(null) }}

@@ -27,6 +27,10 @@ func (q *dijkstraQueue) Pop() any {
 	return item
 }
 
+// Exact all-pairs centrality grows too quickly to compute during a large
+// network build. Keep every node for routing and return the linear metrics.
+const maximumExactCentralityNodes = 3000
+
 // CalculateMetrics computes PageRank, Betweenness centrality, Closeness centrality, and Power Load for the graph.
 func CalculateMetrics(g *logistics.LogisticsGraph) {
 	if g == nil {
@@ -157,6 +161,14 @@ func CalculateMetrics(g *logistics.LogisticsGraph) {
 		val := math.Round(pr[g.Nodes[i].ID]*100000) / 100000
 		g.Nodes[i].PageRank = val
 		pr[g.Nodes[i].ID] = val
+	}
+
+	if n > maximumExactCentralityNodes {
+		g.Metrics = &logistics.GraphMetrics{
+			PageRank: pr, PowerLoad: powerLoads,
+			Betweenness: map[string]float64{}, Closeness: map[string]float64{},
+		}
+		return
 	}
 
 	// 4. Betweenness & Closeness Centrality

@@ -163,7 +163,11 @@ export function MetricsPanel({ graph, onSelectNode }: MetricsPanelProps) {
             )}
 
             {!loading && !error && metrics && rows.length === 0 && (
-                <p className="text-sm text-muted-foreground">Для этого вида транспорта узлов нет.</p>
+                <p className="text-sm text-muted-foreground">
+                    {metrics.power_load.length > 0
+                        ? 'Эта метрика доступна для графов до 3000 узлов. Выберите вид транспорта или меньшую область.'
+                        : 'Для этого вида транспорта узлов нет.'}
+                </p>
             )}
 
             {!loading && !error && rows.length > 0 && !hasLinks && (

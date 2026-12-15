@@ -155,8 +155,7 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 			}
 		}
 
-		bridge := directed && len(g.Regions) >= 2
-		if bridge {
+		if directed {
 			if err := n.bridgeDirected(ctx, labels, reverse, pairs); err != nil {
 				return err
 			}
@@ -187,7 +186,7 @@ func connect(ctx context.Context, g *logistics.LogisticsGraph, tracks []logistic
 				return err
 			}
 
-			d, path, routeSources, ok := search.route(ctx, n, pair[0], pair[1], labels, reverse, snaps, bridge)
+			d, path, routeSources, ok := search.route(ctx, n, pair[0], pair[1], labels, reverse, snaps, directed)
 			if !ok {
 				continue
 			}

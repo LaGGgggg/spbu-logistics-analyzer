@@ -17,7 +17,7 @@ export function RegionConnectionsPanel({ connections, selectedId, onChange }: {
             </p>}
             {selectedId && <Button variant="outline" onClick={() => onChange(null)}>Показать весь граф</Button>}
             {connections.length === 0 && (
-                <p className="text-sm text-muted-foreground">Прямых связей для выбранных видов транспорта нет. Чтобы проверить путь через промежуточные станции, откройте «Маршрут».</p>
+                <p className="text-sm text-muted-foreground">Прямых связей для выбранных видов транспорта нет. Откройте сравнение на карте для поиска через промежуточные станции.</p>
             )}
             <ul className="flex flex-col gap-2">
                 {connections.map(({ id, label, edges }) => (

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { compareLinks } from '../src/lib/compareLinks.ts'
-import { getRegionConnections } from '../src/lib/regionConnections.ts'
+import { comparisonDirections, getRegionConnections } from '../src/lib/regionConnections.ts'
 
 const modes = new Set(['rail', 'river'])
 function edge(id, from, to, distance, mode = 'rail', directed = true) {
@@ -57,4 +57,17 @@ test('identical tracks count once, equal-distance alternatives stay distinct', (
     const parallel = { ...line, id: 'other', geometry: [...line.geometry, { latitude: 59, longitude: 33 }] }
     const g = { ...graph, edges: [line, { ...line, id: 'copy' }, parallel] }
     assert.equal(compareLinks(g, direction(g), '', '', modes).length, 2)
+})
+
+test('compares regions linked only through stations outside both outlines', () => {
+    const g = {
+        regions: graph.regions.slice(0, 2),
+        nodes: graph.nodes.map(n => n.id === 'c0' ? { ...n, region_ids: [] } : n),
+        edges: [edge('out', 'a0', 'c0', 10), edge('in', 'c0', 'b0', 12)],
+    }
+    const [forward, reverse] = comparisonDirections(g.regions, getRegionConnections(g, modes))
+    const [option] = compareLinks(g, forward, '', '', modes)
+    assert.equal(option.distance, 22)
+    assert.deepEqual(option.path.map(e => e.id), ['out', 'in'])
+    assert.deepEqual(compareLinks(g, reverse, '', '', modes), [])
 })

@@ -11,7 +11,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { compareLinks } from '@/lib/compareLinks'
 import { selectedPaths } from '@/lib/mapRoutes'
 import { MODE_LABEL } from '@/lib/modes'
-import { presetGeometry, regionMembership, type RegionConnection } from '@/lib/regionConnections'
+import { comparisonDirections, presetGeometry, regionMembership, type RegionConnection } from '@/lib/regionConnections'
 import { routeDistance } from '@/lib/routePlanner'
 
 type Props = {
@@ -30,7 +30,8 @@ const km = (value: number) => routeDistance.format(value) + ' км'
 
 export function LinkComparison(props: Props) {
     const [id, setId] = useState(props.initialId)
-    const connection = props.connections.find(c => c.id === id) ?? props.connections[0]
+    const connections = useMemo(() => comparisonDirections(props.graph.regions ?? [], props.connections), [props.graph, props.connections])
+    const connection = connections.find(c => c.id === id) ?? connections[0]
     const { onClose } = props
     useEffect(() => {
         function escape(e: KeyboardEvent) {
@@ -40,7 +41,7 @@ export function LinkComparison(props: Props) {
         return () => window.removeEventListener('keydown', escape)
     }, [onClose])
 
-    return <ComparisonView key={connection.id} {...props} connection={connection} onDirection={setId} />
+    return <ComparisonView key={connection.id} {...props} connections={connections} connection={connection} onDirection={setId} />
 }
 
 function ComparisonView({ graph, regions, visibleModes, connections, connection, onDirection, onClose, onAnalyze }:
@@ -59,7 +60,7 @@ function ComparisonView({ graph, regions, visibleModes, connections, connection,
     }, [graph, connection, visibleModes])
     const options = useMemo(() => compareLinks(graph, connection, start, end,
         mode === 'all' ? visibleModes : new Set([mode])), [graph, connection, start, end, visibleModes, mode])
-    const available = [...new Set(connection.edges.map(e => e.mode))]
+    const available = [...visibleModes].filter(mode => graph.edges.some(edge => edge.mode === mode))
     const selected = options[index]
     const single = view === 'one' ? index : -1
     const shown = useMemo(() => options.map((option, rank) => ({ option, rank }))
@@ -151,7 +152,7 @@ function ComparisonView({ graph, regions, visibleModes, connections, connection,
                         options={[{ value: 'all', label: 'Все' }, ...available.map(m => ({ value: m, label: MODE_LABEL[m] }))]}
                         onChange={m => { reset(); setMode(m) }} />}
                     <p className="my-3 text-xs text-muted-foreground">
-                        {start || end ? 'Сравниваем полный путь. Для двух узлов проверяем и кратчайший путь по всей сети.' : 'По длине прямой связи. Укажите узлы, чтобы учесть путь до и после неё.'}
+                        Выберите станции, чтобы сравнить расстояния между конкретными пунктами.
                     </p>
                     {!selected ? <p role="status" className="text-sm">Подходящих путей нет. Измените узлы или вид транспорта.</p> : <>
                         {options.length > 1 && <SegmentedControl label="Показать на карте" value={view}

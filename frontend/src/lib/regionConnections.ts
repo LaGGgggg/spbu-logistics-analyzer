@@ -60,3 +60,19 @@ export function regionMembership(graph: LogisticsGraph) {
         ).map(({ id }) => id)),
     ]))
 }
+
+
+// Routes can cross intermediate stations that belong to neither region.
+export function comparisonDirections(regions: RegionPreset[], direct: RegionConnection[]): RegionConnection[] {
+    const directions = [...direct]
+    const covered = new Set(direct.map(({ origin, destination }) => JSON.stringify([origin, destination])))
+    for (const from of regions) {
+        for (const to of regions) {
+            const pair = JSON.stringify([from.id, to.id])
+            if (from.id === to.id || covered.has(pair)) continue
+            directions.push({ id: pair, origin: from.id, destination: to.id,
+                label: `${from.name} → ${to.name}`, edges: [] })
+        }
+    }
+    return directions.sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+}

@@ -182,7 +182,9 @@ func TestBundledRegionsWithDefaultFilters(t *testing.T) {
 }
 
 func TestMapRailRegionsWithoutNetwork(t *testing.T) {
-	source := offlineSource(t)
+	catalog := offlineSource(t).Catalog
+	catalog.CacheDirectory = ""
+	source := osmdata.NewSource(catalog)
 	builder := graph_build_service.Service{Policy: source.Catalog.Policy, Source: source}
 	count := 0
 	for id, files := range source.Catalog.Regions {
@@ -260,6 +262,13 @@ func TestInterregionalColdBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(g.Nodes) != g.Coverage.Accepted || len(g.Nodes) <= 3000 {
+		t.Fatalf("large routes must retain every accepted station: %d of %d", len(g.Nodes), g.Coverage.Accepted)
+	}
+	if g.Metrics == nil || len(g.Metrics.PowerLoad) != len(g.Nodes) || len(g.Metrics.Betweenness) != 0 || len(g.Metrics.Closeness) != 0 {
+		t.Fatal("large graphs should keep degree and omit exact all-pairs centrality")
+	}
+
 	links := map[string][]string{}
 	for _, e := range g.Edges {
 		if e.Mode == logistics.TransportRail {
@@ -351,13 +360,13 @@ func TestInterregionalRailContinuity(t *testing.T) {
 
 func checkVolgaRoutes(t *testing.T, ids []string) {
 	region, g := buildMapRegions(t, ids)
-	for _, node := range g.Nodes {
-		if len(node.RegionIDs) == 0 {
-			t.Fatalf("unexpected station outside selection: %s", node.Name)
-		}
+	if !slices.ContainsFunc(g.Nodes, func(node logistics.LogisticsNode) bool {
+		return len(node.RegionIDs) == 0 && region.Bounds.Contains(node.Coordinates)
+	}) {
+		t.Fatal("missing stations between the selected region outlines")
 	}
-	// Include longer transit alternatives in the graph even when the map
-	// can show a much shorter route between the selected regions.
+	// The graph retains the geometry of routes even past the edge of
+	// the enclosing rectangle.
 	if !slices.ContainsFunc(g.Edges, func(edge logistics.LogisticsEdge) bool {
 		return edge.Mode == logistics.TransportRail && slices.ContainsFunc(edge.Geometry, func(point logistics.Coordinates) bool {
 			return !region.Bounds.Contains(point)

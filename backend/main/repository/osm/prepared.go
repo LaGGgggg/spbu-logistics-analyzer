@@ -26,7 +26,7 @@ type preparedExtract struct {
 func NewSource(c Catalog) Source {
 	s := Source{Catalog: c, prepared: make(map[string]*preparedExtract)}
 	for _, f := range c.Regions {
-		if !f.RailOnly && !f.Interregional {
+		if !f.RailOnly {
 			s.prepared[f.OSM] = &preparedExtract{lock: make(chan struct{}, 1)}
 		}
 	}
@@ -38,7 +38,7 @@ func (s Source) Prepare(ctx context.Context, download bool) error {
 	seen := map[string]bool{}
 	var failures []error
 	for id, f := range s.Catalog.Regions {
-		// Small per-region extracts are decoded on demand and not retained.
+		// Decode the shared rail input lazily and small per-region extracts on demand.
 		if f.RailOnly || f.Interregional || seen[f.OSM] {
 			continue
 		}
