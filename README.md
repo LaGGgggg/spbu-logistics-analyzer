@@ -80,6 +80,16 @@ flowchart LR
 
 Нужны Docker, Go 1.27+ и Node.js 20.19+ (или 22.12+).
 
+**Установка зависимостей и запуск**
+
+Запустить проект одной командой в терминале (macOS / Linux):
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/LaGGgggg/spbu-logistics-analyzer/main/deploy.sh)
+```
+
+Или запустить проект самостоятельно по частям:
+
 **1. База данных**
 
 ```bash
