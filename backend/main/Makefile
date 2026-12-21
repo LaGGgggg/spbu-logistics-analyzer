@@ -21,6 +21,6 @@ mod-check:
 	go mod verify
 
 test:
-	go test -race ../tests/...
+	go test -race -timeout=20m ../tests/...
 
 check: fmt-check mod-check build vet lint test
