@@ -133,9 +133,11 @@ npm run dev
 
 **Проверки**
 
+[Функциональные автотесты](docs/functional-tests.md) связывают требования с проверками и контрольными примерами. Для клиентских тестов нужен Node.js 22.12+ с поддержкой TypeScript.
+
 ```bash
 (cd backend/main && make check)
-(cd frontend && npm run lint && npm run build)
+(cd frontend && npm test && npm run lint && npm run build)
 ```
 
 ## Структура репозитория

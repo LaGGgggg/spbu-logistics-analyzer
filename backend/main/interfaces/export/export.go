@@ -250,6 +250,8 @@ func graphML(w io.Writer, g logistics.LogisticsGraph) error {
 		document.Keys = append(document.Keys, xmlKey{name, "all", name, kind})
 	}
 
+	document.Keys = append(document.Keys, xmlKey{"weight", "node", "weight", "int"})
+
 	document.Graph.ID = g.ID
 	document.Graph.Default = "directed"
 
