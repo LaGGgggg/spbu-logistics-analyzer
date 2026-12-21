@@ -17,7 +17,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17
@@ -43,5 +43,5 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-      - name: Format, dependencies, build, vet and Staticcheck
+      - name: Format, dependencies, build, vet, Staticcheck and race tests
         run: make check

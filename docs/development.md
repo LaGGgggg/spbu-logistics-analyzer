@@ -51,7 +51,7 @@ npm run dev
 
 ```bash
 (cd backend/main && make check)
-(cd frontend && npm ci && npm run lint && npm run build && node --test tests/*.test.mjs)
+(cd frontend && npm ci && npm run lint && npm run build && npm test)
 ```
 
 `make check` проверяет форматирование, зависимости, сборку, vet, Staticcheck и тесты с race detector. Для PostgreSQL-интеграции укажите `TEST_DATABASE_URL` отдельной тестовой базы, например `logistics_test`. Эти тесты меняют содержимое базы, поэтому используйте отдельную БД. Без переменной они пропускаются. Backend CI запускает проверки с отдельным PostgreSQL 17. [Конфигурация CI](../.github/workflows/backend.yml)
@@ -62,7 +62,7 @@ npm run dev
 go test ./tests/application/graph_build_service -run 'TestSamaraOrenburgFullTransit|TestDirectedJunctionOutsideSelection' -count=1
 ```
 
-Тесты лежат в [backend/tests](../backend/tests) и разделены по слоям. Для замеров холодного построения используйте тесты с локальными источниками без сетевых запросов и без готового графа.
+[Функциональные автотесты](functional-tests.md) содержат команды выборочного запуска и ожидаемые результаты. Серверные тесты лежат в [backend/tests](../backend/tests) и разделены по слоям. Для замеров холодного построения используйте тесты с локальными источниками без сетевых запросов и без готового графа.
 
 ## Диагностика
 

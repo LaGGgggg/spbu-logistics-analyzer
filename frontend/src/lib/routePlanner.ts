@@ -1,5 +1,5 @@
 import type { LogisticsGraph, LogisticsNode, TransportMode } from '@/api/types'
-import { findShortestRoute, type GraphRoute, type RouteSegment } from './route'
+import { findShortestRoute, type GraphRoute, type RouteSegment } from './route.ts'
 
 export type RouteEndpoint = 'start' | 'end'
 export type RouteProfile = 'network' | 'rail' | 'water'
